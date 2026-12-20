@@ -1,0 +1,46 @@
+---
+description: Commit message format, 300-line commit limit, and branch model
+alwaysApply: true
+---
+
+# Git workflow
+
+## Commit messages
+
+Use this format only:
+
+```
+<1>: <2>
+```
+
+- `<1>` is one of `new`, `fix`, `feature`
+- `<2>` is a short message about the changes
+
+Examples:
+
+- `new: scaffold Spring Boot converter project`
+- `feature: add POST /api/convert`
+- `fix: reject width outside 20-200`
+
+## Commit size
+
+- One commit must not contain more than 300 lines of code
+- Count code lines in the commit diff
+- Docs-only prose does not count toward the 300-line limit
+- If a change set mixes code and docs, keep the code portion at or under 300 lines
+- Plan and split work so each commit stays within that limit
+
+## Branches
+
+- `master` is the release branch
+- `dev` is the development branch
+- Other branches are feature branches
+- Do each feature in a separate workspace, on its own feature branch
+- Do not commit feature work directly on `master`
+
+## Safety
+
+- Commit only when the user asks
+- Do not push unless the user asks
+- Do not update git config
+- Do not skip hooks
