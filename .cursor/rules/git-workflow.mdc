@@ -29,6 +29,7 @@ Examples:
 - Docs-only prose does not count toward the 300-line limit
 - If a change set mixes code and docs, keep the code portion at or under 300 lines
 - Plan and split work so each commit stays within that limit
+- A feature PR and its worktree consist of either exactly 1 commit, or the commits together do not exceed 300 lines of code.
 
 ## Branches
 
