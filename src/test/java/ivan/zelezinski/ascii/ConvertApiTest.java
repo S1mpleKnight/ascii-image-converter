@@ -9,6 +9,9 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.CRC32;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +44,82 @@ class ConvertApiTest {
 				.andExpect(jsonPath("$.width").value(20))
 				.andExpect(jsonPath("$.height").value(10))
 				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(10, "@".repeat(20)))));
+	}
+
+	@Test
+	void tallThinPngCapsAsciiHeight() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"tall.png",
+				"image/png",
+				png(1, 500, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.height").value(200))
+				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(200, "@".repeat(20)))));
+	}
+
+	@Test
+	void oversizedPngHeaderWithoutRasterReturnsImageTooLargeProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"bomb.png",
+				"image/png",
+				pngHeaderOnly(8193, 1));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isContentTooLarge())
+				.andExpect(jsonPath("$.status").value(413))
+				.andExpect(jsonPath("$.title").value("Image too large"))
+				.andExpect(jsonPath("$.detail").value("The decoded image must be at most 8192 pixels on a side and 16777216 pixels in total."));
+	}
+
+	@Test
+	void oversizedPngReturnsImageTooLargeProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"wide.png",
+				"image/png",
+				png(8193, 1, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isContentTooLarge())
+				.andExpect(jsonPath("$.status").value(413))
+				.andExpect(jsonPath("$.title").value("Image too large"))
+				.andExpect(jsonPath("$.detail").value("The decoded image must be at most 8192 pixels on a side and 16777216 pixels in total."));
+	}
+
+	@Test
+	void oversizedPngReturnsRussianImageTooLargeProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"wide.png",
+				"image/png",
+				png(8193, 1, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "ru"))
+				.andExpect(status().isContentTooLarge())
+				.andExpect(jsonPath("$.status").value(413))
+				.andExpect(jsonPath("$.title").value("Изображение слишком большое"))
+				.andExpect(jsonPath("$.detail").value("Растр должен быть не больше 8192 пикселей по стороне и не больше 16777216 пикселей."));
 	}
 
 	@Test
@@ -224,6 +303,141 @@ class ConvertApiTest {
 	}
 
 	@Test
+	void nonIntegerWidthReturnsEnglishProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "abc")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Invalid width"))
+				.andExpect(jsonPath("$.detail").value("Width must be an integer from 20 to 200."));
+	}
+
+	@Test
+	void unknownBackgroundReturnsRussianProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "blue")
+						.header("Accept-Language", "ru"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Некорректный фон"))
+				.andExpect(jsonPath("$.detail").value("Фон должен быть dark или light."));
+	}
+
+	@Test
+	void omittedWidthAndBackgroundUseDefaults() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		String expectedAscii = String.join("\n", java.util.Collections.nCopies(50, "@".repeat(100)));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(100))
+				.andExpect(jsonPath("$.height").value(50))
+				.andExpect(jsonPath("$.ascii").value(expectedAscii));
+	}
+
+	@Test
+	void widthAboveRangeReturnsEnglishProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "201")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Invalid width"))
+				.andExpect(jsonPath("$.detail").value("Width must be an integer from 20 to 200."));
+	}
+
+	@Test
+	void nonIntegerWidthReturnsRussianProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "abc")
+						.param("background", "dark")
+						.header("Accept-Language", "ru"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Некорректная ширина"))
+				.andExpect(jsonPath("$.detail").value("Ширина должна быть целым числом от 20 до 200."));
+	}
+
+	@Test
+	void omittedWidthDefaultsTo100() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		String expectedAscii = String.join("\n", java.util.Collections.nCopies(50, "@".repeat(100)));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(100))
+				.andExpect(jsonPath("$.height").value(50))
+				.andExpect(jsonPath("$.ascii").value(expectedAscii));
+	}
+
+	@Test
+	void omittedBackgroundDefaultsToDark() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		String expectedAscii = String.join("\n", java.util.Collections.nCopies(10, "@".repeat(20)));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.height").value(10))
+				.andExpect(jsonPath("$.ascii").value(expectedAscii));
+	}
+
+	@Test
 	void whiteSquareOnDarkBackgroundBecomesAtSigns() throws Exception {
 		MockMultipartFile file = new MockMultipartFile(
 				"file",
@@ -242,6 +456,33 @@ class ConvertApiTest {
 				.andExpect(jsonPath("$.width").value(20))
 				.andExpect(jsonPath("$.height").value(10))
 				.andExpect(jsonPath("$.ascii").value(expectedAscii));
+	}
+
+	private static byte[] pngHeaderOnly(int width, int height) throws Exception {
+		ByteArrayOutputStream png = new ByteArrayOutputStream();
+		DataOutputStream output = new DataOutputStream(png);
+		output.write(new byte[] {
+				(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
+		});
+		ByteArrayOutputStream ihdr = new ByteArrayOutputStream();
+		DataOutputStream header = new DataOutputStream(ihdr);
+		header.writeInt(width);
+		header.writeInt(height);
+		header.writeByte(8);
+		header.writeByte(2);
+		header.writeByte(0);
+		header.writeByte(0);
+		header.writeByte(0);
+		byte[] ihdrBytes = ihdr.toByteArray();
+		output.writeInt(ihdrBytes.length);
+		output.write("IHDR".getBytes(StandardCharsets.US_ASCII));
+		output.write(ihdrBytes);
+		CRC32 crc = new CRC32();
+		crc.update("IHDR".getBytes(StandardCharsets.US_ASCII));
+		crc.update(ihdrBytes);
+		output.writeInt((int) crc.getValue());
+		output.flush();
+		return png.toByteArray();
 	}
 
 	private static byte[] png(int width, int height, Color color) throws Exception {
