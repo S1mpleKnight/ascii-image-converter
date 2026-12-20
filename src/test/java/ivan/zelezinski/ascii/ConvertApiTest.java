@@ -1,6 +1,7 @@
 package ivan.zelezinski.ascii;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -22,6 +23,103 @@ class ConvertApiTest {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Test
+	void whiteJpegOnDarkBackgroundConverts() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.jpg",
+				"image/jpeg",
+				jpeg(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.height").value(10))
+				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(10, "@".repeat(20)))));
+	}
+
+	@Test
+	void truncatedPngReturnsUnreadableProblemDetails() throws Exception {
+		byte[] truncatedPng = new byte[] {
+				(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+				0x00, 0x00, 0x00, 0x00
+		};
+		MockMultipartFile file = new MockMultipartFile("file", "broken.png", "image/png", truncatedPng);
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.status").value(422))
+				.andExpect(jsonPath("$.title").value("Unreadable image"))
+				.andExpect(jsonPath("$.detail").value("The file looks like an image, but the raster could not be read."));
+	}
+
+	@Test
+	void convertAllowsLocalFrontendOrigin() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en")
+						.header("Origin", "http://localhost:5173"))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+	}
+
+	@Test
+	void svgFileReturnsUnsupportedProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"icon.svg",
+				"image/svg+xml",
+				"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isUnsupportedMediaType())
+				.andExpect(jsonPath("$.status").value(415))
+				.andExpect(jsonPath("$.title").value("SVG is not supported"))
+				.andExpect(jsonPath("$.detail").value("Upload a JPEG, PNG, GIF, BMP, TIFF, or WebP image."));
+	}
+
+	@Test
+	void heicFileAsksToSaveAsJpeg() throws Exception {
+		byte[] heic = new byte[] {
+				0x00, 0x00, 0x00, 0x18,
+				'f', 't', 'y', 'p',
+				'h', 'e', 'i', 'c',
+				0x00, 0x00, 0x00, 0x00,
+				'h', 'e', 'i', 'c'
+		};
+		MockMultipartFile file = new MockMultipartFile("file", "photo.heic", "image/heic", heic);
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isUnsupportedMediaType())
+				.andExpect(jsonPath("$.status").value(415))
+				.andExpect(jsonPath("$.title").value("HEIC or AVIF is not supported"))
+				.andExpect(jsonPath("$.detail").value("Save the image as JPEG and upload it again."));
+	}
 
 	@Test
 	void textFileReturnsUnsupportedTypeProblemDetails() throws Exception {
@@ -147,13 +245,21 @@ class ConvertApiTest {
 	}
 
 	private static byte[] png(int width, int height, Color color) throws Exception {
+		return write(width, height, color, "png");
+	}
+
+	private static byte[] jpeg(int width, int height, Color color) throws Exception {
+		return write(width, height, color, "jpg");
+	}
+
+	private static byte[] write(int width, int height, Color color, String format) throws Exception {
 		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 		Graphics2D graphics = image.createGraphics();
 		graphics.setColor(color);
 		graphics.fillRect(0, 0, width, height);
 		graphics.dispose();
 		ByteArrayOutputStream output = new ByteArrayOutputStream();
-		ImageIO.write(image, "png", output);
+		ImageIO.write(image, format, output);
 		return output.toByteArray();
 	}
 
