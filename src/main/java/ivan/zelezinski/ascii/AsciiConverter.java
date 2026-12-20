@@ -5,7 +5,10 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Iterator;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,17 +16,52 @@ public class AsciiConverter {
 
 	static final String RAMP = " .:-=+*#%@";
 	static final double CELL_ASPECT = 0.5;
+	static final int MAX_SOURCE_SIDE = 8192;
+	static final int MAX_SOURCE_PIXELS = 16_777_216;
+	static final int MAX_ASCII_HEIGHT = 200;
 
 	public ConvertResponse convert(InputStream imageStream, int width, Background background) throws IOException {
-		BufferedImage source = ImageIO.read(imageStream);
-		if (source == null) {
+		ImageInputStream input = ImageIO.createImageInputStream(imageStream);
+		if (input == null) {
 			throw new IOException("Image could not be read");
 		}
+		try (input) {
+			Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+			if (!readers.hasNext()) {
+				throw new IOException("Image could not be read");
+			}
+			ImageReader reader = readers.next();
+			try {
+				reader.setInput(input, true, true);
+				int sourceWidth = reader.getWidth(0);
+				int sourceHeight = reader.getHeight(0);
+				if (isOversized(sourceWidth, sourceHeight)) {
+					throw new ImageTooLargeException();
+				}
+				BufferedImage source = reader.read(0);
+				if (source == null) {
+					throw new IOException("Image could not be read");
+				}
+				if (isOversized(source.getWidth(), source.getHeight())) {
+					throw new ImageTooLargeException();
+				}
 
-		int height = Math.max(1, (int) Math.round(width * (double) source.getHeight() / source.getWidth() * CELL_ASPECT));
-		BufferedImage grid = scale(source, width, height);
-		String ascii = toAscii(grid, background);
-		return new ConvertResponse(ascii, width, height);
+				int height = Math.min(
+						MAX_ASCII_HEIGHT,
+						Math.max(1, (int) Math.round(width * (double) source.getHeight() / source.getWidth() * CELL_ASPECT)));
+				BufferedImage grid = scale(source, width, height);
+				String ascii = toAscii(grid, background);
+				return new ConvertResponse(ascii, width, height);
+			} finally {
+				reader.dispose();
+			}
+		}
+	}
+
+	private static boolean isOversized(int sourceWidth, int sourceHeight) {
+		return sourceWidth > MAX_SOURCE_SIDE
+				|| sourceHeight > MAX_SOURCE_SIDE
+				|| (long) sourceWidth * sourceHeight > MAX_SOURCE_PIXELS;
 	}
 
 	private static BufferedImage scale(BufferedImage source, int width, int height) {

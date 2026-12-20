@@ -1,0 +1,14 @@
+---
+description: Release-version security checks for each shipped version
+alwaysApply: true
+---
+
+# Release security checks
+
+Each release version is checked with these three steps before it ships. Run repo-scoped tools separately for `ascii-image-converter` and `ascii-converter-front`.
+
+1. `review-security` — delta vs the previous release. If there is no previous release tag, compare against the current base branch (`master`) and say so. Follow the review-security skill, including the required subagent prompt form.
+2. `ponytail-audit` of the whole code in this repo.
+3. Dependency scanners: OWASP Dependency-Check on this backend. The frontend repo uses `npm audit`.
+
+Do not skip a scanner because it is missing. Install or run the official Gradle/OWASP approach and report the result. Do not add a permanent Gradle plugin unless needed to run the check. Do not commit or push unless the user asks.
