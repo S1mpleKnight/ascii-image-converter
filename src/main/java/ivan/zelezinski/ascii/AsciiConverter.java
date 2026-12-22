@@ -7,6 +7,7 @@ import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Iterator;
@@ -32,7 +33,8 @@ public class AsciiConverter {
 			Optional<Integer> height,
 			Background background,
 			Ramp ramp) throws IOException {
-		ImageInputStream input = ImageIO.createImageInputStream(imageStream);
+		byte[] imageBytes = PngTextChunks.stripIfPng(imageStream.readAllBytes());
+		ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(imageBytes));
 		if (input == null) {
 			throw new IOException("Image could not be read");
 		}
@@ -57,22 +59,36 @@ public class AsciiConverter {
 					throw new ImageTooLargeException();
 				}
 				source = applyStoredOrientation(source, reader.getImageMetadata(0));
-
-				int proportionalHeight = Math.max(
-						1,
-						(int) Math.round(width * (double) source.getHeight() / source.getWidth() * CELL_ASPECT));
-				int automaticHeight = Math.min(MAX_ASCII_HEIGHT, proportionalHeight);
-				int gridHeight = height
-						.map(requested -> resolveRequestedHeight(requested, automaticHeight))
-						.orElse(automaticHeight);
-				BufferedImage scaled = scale(source, width, gridHeight);
-				BufferedImage grid = compositeOnBackground(scaled, background);
-				String ascii = toAscii(grid, background, ramp);
-				return new ConvertResponse(ascii, width, gridHeight);
+				return convertRaster(source, width, height, background, ramp);
 			} finally {
 				reader.dispose();
 			}
 		}
+	}
+
+	public ConvertResponse convertRaster(
+			BufferedImage source,
+			int width,
+			Optional<Integer> height,
+			Background background,
+			Ramp ramp) {
+		if (source == null) {
+			throw new UnreadableImageException(new IOException("Image could not be read"));
+		}
+		if (isOversized(source.getWidth(), source.getHeight())) {
+			throw new ImageTooLargeException();
+		}
+		int proportionalHeight = Math.max(
+				1,
+				(int) Math.round(width * (double) source.getHeight() / source.getWidth() * CELL_ASPECT));
+		int automaticHeight = Math.min(MAX_ASCII_HEIGHT, proportionalHeight);
+		int gridHeight = height
+				.map(requested -> resolveRequestedHeight(requested, automaticHeight))
+				.orElse(automaticHeight);
+		BufferedImage scaled = scale(source, width, gridHeight);
+		BufferedImage grid = compositeOnBackground(scaled, background);
+		String ascii = toAscii(grid, background, ramp);
+		return new ConvertResponse(ascii, width, gridHeight);
 	}
 
 	private static BufferedImage applyStoredOrientation(BufferedImage source, IIOMetadata metadata) {
