@@ -181,26 +181,29 @@ class ConvertApiTest {
 	}
 
 	@Test
-	void svgFileReturnsUnsupportedProblemDetails() throws Exception {
+	void simpleSvgConverts() throws Exception {
 		MockMultipartFile file = new MockMultipartFile(
 				"file",
 				"icon.svg",
 				"image/svg+xml",
-				"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+				"""
+				<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				  <rect width="8" height="8" fill="white"/>
+				</svg>
+				""".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
 		mockMvc.perform(multipart("/api/convert")
 						.file(file)
 						.param("width", "20")
 						.param("background", "dark")
 						.header("Accept-Language", "en"))
-				.andExpect(status().isUnsupportedMediaType())
-				.andExpect(jsonPath("$.status").value(415))
-				.andExpect(jsonPath("$.title").value("SVG is not supported"))
-				.andExpect(jsonPath("$.detail").value("Upload a JPEG, PNG, GIF, BMP, TIFF, or WebP image."));
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.ascii").isNotEmpty());
 	}
 
 	@Test
-	void heicFileAsksToSaveAsJpeg() throws Exception {
+	void truncatedHeicHeaderReturnsUnreadableProblemDetails() throws Exception {
 		byte[] heic = new byte[] {
 				0x00, 0x00, 0x00, 0x18,
 				'f', 't', 'y', 'p',
@@ -215,10 +218,10 @@ class ConvertApiTest {
 						.param("width", "20")
 						.param("background", "dark")
 						.header("Accept-Language", "en"))
-				.andExpect(status().isUnsupportedMediaType())
-				.andExpect(jsonPath("$.status").value(415))
-				.andExpect(jsonPath("$.title").value("HEIC or AVIF is not supported"))
-				.andExpect(jsonPath("$.detail").value("Save the image as JPEG and upload it again."));
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.status").value(422))
+				.andExpect(jsonPath("$.title").value("Unreadable image"))
+				.andExpect(jsonPath("$.detail").value("The file looks like an image, but the raster could not be read."));
 	}
 
 	@Test
@@ -237,7 +240,7 @@ class ConvertApiTest {
 				.andExpect(status().isUnsupportedMediaType())
 				.andExpect(jsonPath("$.status").value(415))
 				.andExpect(jsonPath("$.title").value("Unsupported image"))
-				.andExpect(jsonPath("$.detail").value("Use JPEG, PNG, GIF, BMP, TIFF, or WebP."));
+				.andExpect(jsonPath("$.detail").value("Use JPEG, PNG, GIF, BMP, TIFF, WebP, HEIC, AVIF, or SVG."));
 	}
 
 	@Test
