@@ -1,5 +1,6 @@
 package ivan.zelezinski.ascii;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -42,8 +43,8 @@ class ConvertApiTest {
 						.header("Accept-Language", "en"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.width").value(20))
-				.andExpect(jsonPath("$.height").value(10))
-				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(10, "@".repeat(20)))));
+				.andExpect(jsonPath("$.height").value(11))
+				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(11, "@".repeat(20)))));
 	}
 
 	@Test
@@ -61,8 +62,8 @@ class ConvertApiTest {
 						.header("Accept-Language", "en"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.width").value(20))
-				.andExpect(jsonPath("$.height").value(200))
-				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(200, "@".repeat(20)))));
+				.andExpect(jsonPath("$.height").value(400))
+				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(400, "@".repeat(20)))));
 	}
 
 	@Test
@@ -120,6 +121,26 @@ class ConvertApiTest {
 				.andExpect(jsonPath("$.status").value(413))
 				.andExpect(jsonPath("$.title").value("Изображение слишком большое"))
 				.andExpect(jsonPath("$.detail").value("Растр должен быть не больше 8192 пикселей по стороне и не больше 16777216 пикселей."));
+	}
+
+	@Test
+	void bmpLargerThanTenMegabytesConverts() throws Exception {
+		byte[] bytes = bmp(2000, 2000, Color.WHITE);
+		assertTrue(bytes.length > 10 * 1024 * 1024);
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"wide.bmp",
+				"image/bmp",
+				bytes);
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.height").value(11));
 	}
 
 	@Test
@@ -254,7 +275,7 @@ class ConvertApiTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.title").value("Invalid width"))
-				.andExpect(jsonPath("$.detail").value("Width must be an integer from 20 to 200."));
+				.andExpect(jsonPath("$.detail").value("Width must be an integer from 20 to 400."));
 	}
 
 	@Test
@@ -289,7 +310,7 @@ class ConvertApiTest {
 				"image/png",
 				png(8, 8, Color.BLACK));
 
-		String expectedAscii = String.join("\n", java.util.Collections.nCopies(10, "@".repeat(20)));
+		String expectedAscii = String.join("\n", java.util.Collections.nCopies(11, "@".repeat(20)));
 
 		mockMvc.perform(multipart("/api/convert")
 						.file(file)
@@ -298,7 +319,7 @@ class ConvertApiTest {
 						.header("Accept-Language", "en"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.width").value(20))
-				.andExpect(jsonPath("$.height").value(10))
+				.andExpect(jsonPath("$.height").value(11))
 				.andExpect(jsonPath("$.ascii").value(expectedAscii));
 	}
 
@@ -318,7 +339,7 @@ class ConvertApiTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.title").value("Invalid width"))
-				.andExpect(jsonPath("$.detail").value("Width must be an integer from 20 to 200."));
+				.andExpect(jsonPath("$.detail").value("Width must be an integer from 20 to 400."));
 	}
 
 	@Test
@@ -348,14 +369,14 @@ class ConvertApiTest {
 				"image/png",
 				png(8, 8, Color.WHITE));
 
-		String expectedAscii = String.join("\n", java.util.Collections.nCopies(50, "@".repeat(100)));
+		String expectedAscii = String.join("\n", java.util.Collections.nCopies(57, "@".repeat(100)));
 
 		mockMvc.perform(multipart("/api/convert")
 						.file(file)
 						.header("Accept-Language", "en"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.width").value(100))
-				.andExpect(jsonPath("$.height").value(50))
+				.andExpect(jsonPath("$.height").value(57))
 				.andExpect(jsonPath("$.ascii").value(expectedAscii));
 	}
 
@@ -369,13 +390,13 @@ class ConvertApiTest {
 
 		mockMvc.perform(multipart("/api/convert")
 						.file(file)
-						.param("width", "201")
+						.param("width", "401")
 						.param("background", "dark")
 						.header("Accept-Language", "en"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.title").value("Invalid width"))
-				.andExpect(jsonPath("$.detail").value("Width must be an integer from 20 to 200."));
+				.andExpect(jsonPath("$.detail").value("Width must be an integer from 20 to 400."));
 	}
 
 	@Test
@@ -394,7 +415,7 @@ class ConvertApiTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.title").value("Некорректная ширина"))
-				.andExpect(jsonPath("$.detail").value("Ширина должна быть целым числом от 20 до 200."));
+				.andExpect(jsonPath("$.detail").value("Ширина должна быть целым числом от 20 до 400."));
 	}
 
 	@Test
@@ -405,7 +426,7 @@ class ConvertApiTest {
 				"image/png",
 				png(8, 8, Color.WHITE));
 
-		String expectedAscii = String.join("\n", java.util.Collections.nCopies(50, "@".repeat(100)));
+		String expectedAscii = String.join("\n", java.util.Collections.nCopies(57, "@".repeat(100)));
 
 		mockMvc.perform(multipart("/api/convert")
 						.file(file)
@@ -413,7 +434,7 @@ class ConvertApiTest {
 						.header("Accept-Language", "en"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.width").value(100))
-				.andExpect(jsonPath("$.height").value(50))
+				.andExpect(jsonPath("$.height").value(57))
 				.andExpect(jsonPath("$.ascii").value(expectedAscii));
 	}
 
@@ -425,7 +446,7 @@ class ConvertApiTest {
 				"image/png",
 				png(8, 8, Color.WHITE));
 
-		String expectedAscii = String.join("\n", java.util.Collections.nCopies(10, "@".repeat(20)));
+		String expectedAscii = String.join("\n", java.util.Collections.nCopies(11, "@".repeat(20)));
 
 		mockMvc.perform(multipart("/api/convert")
 						.file(file)
@@ -433,8 +454,187 @@ class ConvertApiTest {
 						.header("Accept-Language", "en"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.width").value(20))
-				.andExpect(jsonPath("$.height").value(10))
+				.andExpect(jsonPath("$.height").value(11))
 				.andExpect(jsonPath("$.ascii").value(expectedAscii));
+	}
+
+	@Test
+	void widthFourHundredConvertsSquareToProportionalHeight() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "400")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(400))
+				.andExpect(jsonPath("$.height").value(229))
+				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(229, "@".repeat(400)))));
+	}
+
+	@Test
+	void omittedHeightKeepsAutomaticProportionalHeight() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.height").value(11));
+	}
+
+	@Test
+	void heightEqualToProportionalConverts() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("height", "11")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.height").value(11))
+				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(11, "@".repeat(20)))));
+	}
+
+	@Test
+	void heightAboveProportionalConvertsTallerGrid() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("height", "15")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.height").value(15))
+				.andExpect(jsonPath("$.ascii").value(String.join("\n", java.util.Collections.nCopies(15, "@".repeat(20)))));
+	}
+
+	@Test
+	void heightBelowProportionalReturnsEnglishProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("height", "10")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Invalid height"))
+				.andExpect(jsonPath("$.detail").value(
+						"Height must be an integer from the proportional height of this image up to 400."));
+	}
+
+	@Test
+	void heightBelowProportionalReturnsRussianProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("height", "10")
+						.param("background", "dark")
+						.header("Accept-Language", "ru"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Некорректная высота"))
+				.andExpect(jsonPath("$.detail").value(
+						"Высота должна быть целым числом не меньше пропорциональной высоты этого изображения и не больше 400."));
+	}
+
+	@Test
+	void heightAboveRangeReturnsEnglishProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("height", "401")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Invalid height"))
+				.andExpect(jsonPath("$.detail").value(
+						"Height must be an integer from the proportional height of this image up to 400."));
+	}
+
+	@Test
+	void nonIntegerHeightReturnsEnglishProblemDetails() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.png",
+				"image/png",
+				png(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("height", "abc")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Invalid height"))
+				.andExpect(jsonPath("$.detail").value(
+						"Height must be an integer from the proportional height of this image up to 400."));
+	}
+
+	@Test
+	void portraitAtWidthFourHundredKeepsProportionalHeight() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"portrait.png",
+				"image/png",
+				png(8, 16, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "400")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(400))
+				.andExpect(jsonPath("$.height").value(400));
 	}
 
 	@Test
@@ -445,7 +645,7 @@ class ConvertApiTest {
 				"image/png",
 				png(8, 8, Color.WHITE));
 
-		String expectedAscii = String.join("\n", java.util.Collections.nCopies(10, "@".repeat(20)));
+		String expectedAscii = String.join("\n", java.util.Collections.nCopies(11, "@".repeat(20)));
 
 		mockMvc.perform(multipart("/api/convert")
 						.file(file)
@@ -454,7 +654,7 @@ class ConvertApiTest {
 						.header("Accept-Language", "en"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.width").value(20))
-				.andExpect(jsonPath("$.height").value(10))
+				.andExpect(jsonPath("$.height").value(11))
 				.andExpect(jsonPath("$.ascii").value(expectedAscii));
 	}
 
@@ -491,6 +691,10 @@ class ConvertApiTest {
 
 	private static byte[] jpeg(int width, int height, Color color) throws Exception {
 		return write(width, height, color, "jpg");
+	}
+
+	private static byte[] bmp(int width, int height, Color color) throws Exception {
+		return write(width, height, color, "bmp");
 	}
 
 	private static byte[] write(int width, int height, Color color, String format) throws Exception {
