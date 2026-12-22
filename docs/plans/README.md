@@ -20,3 +20,7 @@
 - Черновик дизайна: [2026-12-22-algorithm-picker-design.md](2026-12-22-algorithm-picker-design.md)
 - План по задачам: [2026-12-22-algorithm-picker.md](2026-12-22-algorithm-picker.md)
 - Исследование: [../reports/ascii-algorithm-picker.md](../reports/ascii-algorithm-picker.md)
+
+## Исправления перед релизом
+
+- План по задачам: [2026-12-23-pre-release-fixes.md](2026-12-23-pre-release-fixes.md)

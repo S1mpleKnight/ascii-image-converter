@@ -43,7 +43,7 @@
 | Термин | Смысл |
 | --- | --- |
 | Problem Details | Стандарт тела ошибки HTTP по RFC 9457. Тип содержимого `application/problem+json`. Поля `title`, `status`, `detail`. Текст зависит от `Accept-Language`. |
-| multipart/form-data | Формат запроса `POST /api/convert`, `POST /api/convert/jobs` и `POST /api/export`. Сейчас поля: `file`, `width`, `height`, `background`, `ramp`. У выгрузки ещё необязательный `format`. В черновике пикера алгоритмов добавляются необязательные `algorithm` и `dither`. |
+| multipart/form-data | Формат запроса `POST /api/convert`, `POST /api/convert/jobs` и `POST /api/export`. Сейчас поля: `file`, `width`, `height`, `background`, `ramp`, `algorithm`. У выгрузки ещё необязательный `format`. |
 | jobId | Идентификатор асинхронной задачи конвертации. Клиент получает его из `POST /api/convert/jobs` и читает статус через `GET /api/convert/jobs/{jobId}`. |
 | algorithm | Необязательное поле черновика API: `brightness`, `edges`, `shape`, `dither`, `braille`. Без поля ответ совпадает с поведением 1.0.1: короткая рампа — Floyd–Steinberg, длинная — квантование по яркости. |
 | dither | Необязательное поле черновика: `floyd-steinberg` или `atkinson`. Имеет смысл только при `algorithm=dither`; иначе игнорируется. По умолчанию при `algorithm=dither` — `floyd-steinberg`. |
