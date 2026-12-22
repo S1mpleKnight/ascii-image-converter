@@ -1,0 +1,30 @@
+# Home-server overlay for compose.yaml.
+# Run from this repository, with ascii-converter-front cloned as a sibling:
+#   docker compose -f compose.yaml -f compose.home.yaml up --build -d
+name: ascii-converter
+
+services:
+  kafka:
+    ports: !reset []
+    restart: unless-stopped
+
+  api:
+    ports: !reset []
+    expose:
+      - "8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+
+  web:
+    build: ../ascii-converter-front
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

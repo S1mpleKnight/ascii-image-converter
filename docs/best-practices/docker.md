@@ -2,7 +2,7 @@
 
 Дата проверки: 22 декабря 2026.
 
-Стек этого репозитория: `Dockerfile`, `.dockerignore`, `compose.yaml`. Образ собирает API на Eclipse Temurin 25.
+Стек этого репозитория: `Dockerfile`, `.dockerignore`, `compose.yaml`, `compose.home.yaml`. Образ собирает API на Eclipse Temurin 25.
 
 ## Официальные практики сборки
 
@@ -26,13 +26,16 @@
 - в образ ставится `ffmpeg`;
 - JVM стартует с `--enable-native-access=ALL-UNNAMED`, домашний каталог `/app` доступен пользователю `app` на запись, чтобы libheif-ffm мог извлечь native в `/app/.cache`.
 
-`compose.yaml` публикует API на `127.0.0.1:8080` и поднимает один брокер Kafka `apache/kafka:4.4.0` на `127.0.0.1:9092`. API в compose работает с профилем `kafka`.
+`compose.yaml` публикует API на `127.0.0.1:8080` и поднимает один брокер Kafka `apache/kafka:4.4.0` на `127.0.0.1:9092`. API в compose работает с профилем `kafka`. Этот файл остаётся локальным стеком: `docker compose up --build`.
+
+`compose.home.yaml` — overlay для домашнего сервера. Он снимает публикацию портов API и Kafka через `!reset []`, добавляет сервис `web` из соседнего `ascii-converter-front` и публикует только `${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}`. Браузер открывает одну точку входа; nginx отдаёт статику и проксирует `/api` на API. Команда: `docker compose -f compose.yaml -f compose.home.yaml up --build -d`. Нужен Docker Compose v2 с поддержкой `!reset`.
 
 `.dockerignore` исключает `.git`, `.gradle`, `build`, файлы IDE и `HELP.md`.
 
-Не копируйте в образ секреты и локальные каталоги сборки. Команды запуска для Windows описаны в корневом README.
+Не копируйте в образ секреты и локальные каталоги сборки. `.env` не коммитьте; безопасные значения по умолчанию лежат в `.env.example`. Команды запуска для Windows и домашнего сервера описаны в корневом README.
 
 ## Источники
 
 - Building best practices: https://docs.docker.com/build/building/best-practices/
 - Multi-stage builds: https://docs.docker.com/build/building/multi-stage/
+- Merge Compose files, `!reset`: https://docs.docker.com/reference/compose-file/merge/

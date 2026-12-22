@@ -25,6 +25,35 @@ A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun
 
 Start the frontend from `ascii-converter-front` with `npm run dev`. The page opens at `http://localhost:5173`.
 
+## Home server
+
+Linux is the usual home-server target. The same Compose files work with Docker Compose v2 on Windows. Clone both repositories as siblings: `ascii-image-converter` and `ascii-converter-front`.
+
+From `ascii-image-converter`:
+
+```bash
+docker compose -f compose.yaml -f compose.home.yaml up --build -d
+```
+
+Or use `./deploy/home-up.sh`. Stop with `./deploy/home-down.sh` or:
+
+```bash
+docker compose -f compose.yaml -f compose.home.yaml down
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:Path = "C:\Program Files\Docker\Docker\resources\bin;" + $env:Path
+.\deploy\home-up.ps1
+```
+
+The home stack keeps Kafka and the API on the Compose network. The only published port is the frontend: `0.0.0.0:80` by default. Open `http://<server-ip>/`. The page and `/api` share that origin.
+
+Copy `.env.example` to `.env` to change the bind address or port, for example `HTTP_PORT=8088` if port 80 is taken. There are no secrets in these files. HTTPS, a domain name, and host firewall rules are left to the server.
+
+Local development still uses `docker compose up --build` and keeps the API on `127.0.0.1:8080`.
+
 Spring Boot generated notes: [HELP.md](HELP.md).
 
 Reports on the conversion algorithm, libraries, formats, and terms: [docs/reports/](docs/reports/README.md).
