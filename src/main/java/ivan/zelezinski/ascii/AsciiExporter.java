@@ -22,7 +22,7 @@ public class AsciiExporter {
 		try {
 			ConvertResponse sheet = pipeline.convert(request);
 			ExportFormat format = requestedFormat.orElseGet(() -> ExportFormat.fromUpload(request.bytes()));
-			BufferedImage raster = renderer.render(sheet, request.background());
+			BufferedImage raster = renderer.render(sheet, request.background(), request.options());
 			byte[] bytes = writer.write(raster, format);
 			return new ExportResult(bytes, format.mediaType(), ExportFileName.of(uploadedName, format.extension()));
 		} catch (IOException ex) {

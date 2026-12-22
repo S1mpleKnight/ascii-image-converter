@@ -23,16 +23,24 @@ public class AsciiConverter {
 
 	// IBM Plex Mono advance is 600/1000 em; the preview line box is 1.05.
 	static final double CELL_ASPECT = 0.6 / 1.05;
+	// Cascadia Mono advance is 1200/2048 em; the preview line box stays 1.05.
+	static final double BRAILLE_CELL_ASPECT = (1200.0 / 2048.0) / 1.05;
 	static final int MAX_SOURCE_SIDE = 8192;
 	static final int MAX_SOURCE_PIXELS = 16_777_216;
 	static final int MAX_ASCII_HEIGHT = 400;
+
+	private final AsciiStrategies strategies;
+
+	public AsciiConverter(AsciiStrategies strategies) {
+		this.strategies = strategies;
+	}
 
 	public ConvertResponse convert(
 			InputStream imageStream,
 			int width,
 			Optional<Integer> height,
 			Background background,
-			Ramp ramp) throws IOException {
+			ConvertOptions options) throws IOException {
 		byte[] imageBytes = PngTextChunks.stripIfPng(imageStream.readAllBytes());
 		ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(imageBytes));
 		if (input == null) {
@@ -59,7 +67,7 @@ public class AsciiConverter {
 					throw new ImageTooLargeException();
 				}
 				source = applyStoredOrientation(source, reader.getImageMetadata(0));
-				return convertRaster(source, width, height, background, ramp);
+				return convertRaster(source, width, height, background, options);
 			} finally {
 				reader.dispose();
 			}
@@ -71,23 +79,26 @@ public class AsciiConverter {
 			int width,
 			Optional<Integer> height,
 			Background background,
-			Ramp ramp) {
+			ConvertOptions options) {
 		if (source == null) {
 			throw new UnreadableImageException(new IOException("Image could not be read"));
 		}
 		if (isOversized(source.getWidth(), source.getHeight())) {
 			throw new ImageTooLargeException();
 		}
+		double aspect = options.usesBrailleAspect() ? BRAILLE_CELL_ASPECT : CELL_ASPECT;
 		int proportionalHeight = Math.max(
 				1,
-				(int) Math.round(width * (double) source.getHeight() / source.getWidth() * CELL_ASPECT));
+				(int) Math.round(width * (double) source.getHeight() / source.getWidth() * aspect));
 		int automaticHeight = Math.min(MAX_ASCII_HEIGHT, proportionalHeight);
 		int gridHeight = height
 				.map(requested -> resolveRequestedHeight(requested, automaticHeight))
 				.orElse(automaticHeight);
-		BufferedImage scaled = scale(source, width, gridHeight);
+		AsciiStrategy strategy = strategies.strategy(options);
+		SampleSize sample = strategy.sampleSize(width, gridHeight);
+		BufferedImage scaled = scale(source, sample.width(), sample.height());
 		BufferedImage grid = compositeOnBackground(scaled, background);
-		String ascii = toAscii(grid, background, ramp);
+		String ascii = strategy.render(grid, background, options.ramp());
 		return new ConvertResponse(ascii, width, gridHeight);
 	}
 
@@ -133,55 +144,6 @@ public class AsciiConverter {
 			case DARK -> new Color(0, 0, 0);
 			case LIGHT -> new Color(0xf5, 0xf5, 0xf5);
 		};
-	}
-
-	private static String toAscii(BufferedImage grid, Background background, Ramp ramp) {
-		String characters = AsciiRamps.characters(ramp);
-		if (ramp == Ramp.LONG) {
-			return quantize(grid, background, characters);
-		}
-		int width = grid.getWidth();
-		int height = grid.getHeight();
-		double[][] tone = new double[height][width];
-		for (int y = 0; y < height; y++) {
-			for (int x = 0; x < width; x++) {
-				tone[y][x] = tone(grid.getRGB(x, y), background);
-			}
-		}
-		int[][] indices = FloydSteinberg.indices(tone, characters.length());
-		StringBuilder ascii = new StringBuilder();
-		for (int y = 0; y < height; y++) {
-			if (y > 0) {
-				ascii.append('\n');
-			}
-			for (int x = 0; x < width; x++) {
-				ascii.append(characters.charAt(indices[y][x]));
-			}
-		}
-		return ascii.toString();
-	}
-
-	private static String quantize(BufferedImage grid, Background background, String characters) {
-		StringBuilder ascii = new StringBuilder();
-		for (int y = 0; y < grid.getHeight(); y++) {
-			if (y > 0) {
-				ascii.append('\n');
-			}
-			for (int x = 0; x < grid.getWidth(); x++) {
-				double tone = tone(grid.getRGB(x, y), background);
-				int index = (int) Math.round(tone / 255.0 * (characters.length() - 1));
-				ascii.append(characters.charAt(index));
-			}
-		}
-		return ascii.toString();
-	}
-
-	private static double tone(int rgb, Background background) {
-		int red = (rgb >> 16) & 0xff;
-		int green = (rgb >> 8) & 0xff;
-		int blue = rgb & 0xff;
-		double luma = 0.299 * red + 0.587 * green + 0.114 * blue;
-		return background == Background.DARK ? luma : 255.0 - luma;
 	}
 
 }

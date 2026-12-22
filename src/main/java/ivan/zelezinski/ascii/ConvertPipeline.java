@@ -22,14 +22,14 @@ public class ConvertPipeline {
 					request.width(),
 					request.height(),
 					request.background(),
-					request.ramp());
+					request.options());
 		}
 		return asciiConverter.convert(
 				new ByteArrayInputStream(request.bytes()),
 				request.width(),
 				request.height(),
 				request.background(),
-				request.ramp());
+				request.options());
 	}
 
 }

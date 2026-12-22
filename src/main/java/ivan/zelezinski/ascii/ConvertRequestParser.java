@@ -15,7 +15,8 @@ public class ConvertRequestParser {
 			Integer width,
 			Integer height,
 			String background,
-			String ramp) {
+			String ramp,
+			String algorithm) {
 		int resolvedWidth = Optional.ofNullable(width).orElse(100);
 		if (resolvedWidth < 20 || resolvedWidth > 400) {
 			throw new InvalidConvertRequestException("invalid-width");
@@ -24,6 +25,7 @@ public class ConvertRequestParser {
 		requestedHeight.ifPresent(ConvertRequestParser::requireHeightInRange);
 		Background parsedBackground = parseBackground(Optional.ofNullable(background).orElse("dark"));
 		Ramp parsedRamp = parseRamp(Optional.ofNullable(ramp).orElse("short"));
+		ConvertOptions options = parseOptions(parsedRamp, algorithm);
 		if (file.getSize() > MAX_IMAGE_BYTES) {
 			throw new ImageUploadTooLargeException();
 		}
@@ -41,7 +43,7 @@ public class ConvertRequestParser {
 			if (!ImageFormat.isSvg(bytes) && !ImageFormat.isSupported(bytes)) {
 				throw new UnsupportedImageException("unsupported-image");
 			}
-			return new ConvertJobRequest(bytes, resolvedWidth, requestedHeight, parsedBackground, parsedRamp);
+			return new ConvertJobRequest(bytes, resolvedWidth, requestedHeight, parsedBackground, options);
 		} catch (IOException ex) {
 			throw new UnreadableImageException(ex);
 		}
@@ -61,6 +63,21 @@ public class ConvertRequestParser {
 			return Background.LIGHT;
 		}
 		throw new InvalidConvertRequestException("invalid-background");
+	}
+
+	static ConvertOptions parseOptions(Ramp ramp, String algorithm) {
+		if (algorithm == null || algorithm.isBlank()) {
+			return ConvertOptions.legacy(ramp);
+		}
+		return new ConvertOptions(parseAlgorithm(algorithm), ramp, true);
+	}
+
+	private static Algorithm parseAlgorithm(String algorithm) {
+		return switch (algorithm) {
+			case "brightness" -> Algorithm.BRIGHTNESS;
+			case "braille" -> Algorithm.BRAILLE;
+			default -> throw new InvalidConvertRequestException("invalid-algorithm");
+		};
 	}
 
 	private static Ramp parseRamp(String ramp) {

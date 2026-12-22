@@ -24,9 +24,10 @@ public class ConvertController {
 			@RequestParam(name = "width", required = false) Integer width,
 			@RequestParam(name = "height", required = false) Integer height,
 			@RequestParam(name = "background", required = false) String background,
-			@RequestParam(name = "ramp", required = false) String ramp) {
+			@RequestParam(name = "ramp", required = false) String ramp,
+			@RequestParam(name = "algorithm", required = false) String algorithm) {
 		try {
-			return pipeline.convert(parser.parse(file, width, height, background, ramp));
+			return pipeline.convert(parser.parse(file, width, height, background, ramp, algorithm));
 		} catch (IOException ex) {
 			throw new UnreadableImageException(ex);
 		}

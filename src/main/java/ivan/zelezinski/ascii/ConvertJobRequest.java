@@ -7,5 +7,9 @@ public record ConvertJobRequest(
 		int width,
 		Optional<Integer> height,
 		Background background,
-		Ramp ramp) {
+		ConvertOptions options) {
+
+	public Ramp ramp() {
+		return options.ramp();
+	}
 }

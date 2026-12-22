@@ -120,6 +120,9 @@ public class ConvertExceptionHandler extends ResponseEntityExceptionHandler {
 		if ("format".equals(parameterName)) {
 			return "invalid-format";
 		}
+		if ("algorithm".equals(parameterName)) {
+			return "invalid-algorithm";
+		}
 		return "invalid-width";
 	}
 

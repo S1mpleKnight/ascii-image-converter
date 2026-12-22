@@ -28,8 +28,10 @@ public class ConvertJobController {
 			@RequestParam(name = "width", required = false) Integer width,
 			@RequestParam(name = "height", required = false) Integer height,
 			@RequestParam(name = "background", required = false) String background,
-			@RequestParam(name = "ramp", required = false) String ramp) {
-		ConvertJobAccepted accepted = convertJobService.submit(parser.parse(file, width, height, background, ramp));
+			@RequestParam(name = "ramp", required = false) String ramp,
+			@RequestParam(name = "algorithm", required = false) String algorithm) {
+		ConvertJobAccepted accepted = convertJobService.submit(
+				parser.parse(file, width, height, background, ramp, algorithm));
 		return ResponseEntity.accepted()
 				.location(URI.create("/api/convert/jobs/" + accepted.jobId()))
 				.body(accepted);

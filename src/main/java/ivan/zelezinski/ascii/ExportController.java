@@ -28,8 +28,9 @@ public class ExportController {
 			@RequestParam(name = "height", required = false) Integer height,
 			@RequestParam(name = "background", required = false) String background,
 			@RequestParam(name = "ramp", required = false) String ramp,
-			@RequestParam(name = "format", required = false) String format) {
-		ConvertJobRequest request = parser.parse(file, width, height, background, ramp);
+			@RequestParam(name = "format", required = false) String format,
+			@RequestParam(name = "algorithm", required = false) String algorithm) {
+		ConvertJobRequest request = parser.parse(file, width, height, background, ramp, algorithm);
 		Optional<ExportFormat> requestedFormat = Optional.ofNullable(format)
 				.filter(value -> !value.isBlank())
 				.map(ExportFormat::parse);

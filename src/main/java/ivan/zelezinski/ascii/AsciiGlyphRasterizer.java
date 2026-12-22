@@ -17,53 +17,35 @@ import org.springframework.stereotype.Component;
 public class AsciiGlyphRasterizer {
 
 	static final String FONT_RESOURCE = "/fonts/IBMPlexMono-Regular.ttf";
+	static final String BRAILLE_FONT_RESOURCE = "/fonts/CascadiaMono-Regular.ttf";
 	static final double CELL_WIDTH_EM = 0.6;
+	static final double BRAILLE_CELL_WIDTH_EM = 1200.0 / 2048.0;
 	static final double LINE_HEIGHT_EM = 1.05;
 
-	private final Font font;
+	private final Font plexFont;
+	private final Font cascadiaFont;
 	private final int glyphSizePx;
-	private final int cellWidth;
-	private final int cellHeight;
 
 	public AsciiGlyphRasterizer(@Value("${ascii.export.glyph-size-px:12}") int glyphSizePx) {
 		this.glyphSizePx = glyphSizePx;
-		this.font = loadFont(glyphSizePx);
-		this.cellWidth = Math.max(1, Math.round(glyphSizePx * 0.6f));
-		this.cellHeight = Math.max(1, Math.round(glyphSizePx * 1.05f));
+		this.plexFont = loadFont(FONT_RESOURCE, "IBM Plex Mono", glyphSizePx);
+		this.cascadiaFont = loadFont(BRAILLE_FONT_RESOURCE, "Cascadia Mono", glyphSizePx);
 	}
 
-	public BufferedImage rasterize(String ascii, Background background) {
-		String[] lines = ascii.split("\n", -1);
-		int columns = 0;
-		for (String line : lines) {
-			columns = Math.max(columns, line.length());
-		}
-		int rows = Math.max(1, lines.length);
-		int width = even(Math.max(2, columns * cellWidth));
-		int height = even(Math.max(2, rows * cellHeight));
-		return draw(lines, columns, rows, width, height, background, true);
-	}
-
-	public BufferedImage render(ConvertResponse sheet, Background background) {
+	public BufferedImage render(ConvertResponse sheet, Background background, ConvertOptions options) {
 		String[] lines = sheet.ascii().split("\n", -1);
 		int columns = sheet.width();
 		int rows = sheet.height();
-		int width = Math.max(1, (int) Math.round(columns * glyphSizePx * CELL_WIDTH_EM));
+		boolean braille = options.usesBrailleAspect();
+		double cellWidthEm = braille ? BRAILLE_CELL_WIDTH_EM : CELL_WIDTH_EM;
+		int width = Math.max(1, (int) Math.round(columns * glyphSizePx * cellWidthEm));
 		int height = Math.max(1, (int) Math.round(rows * glyphSizePx * LINE_HEIGHT_EM));
 		if (width > AsciiConverter.MAX_SOURCE_SIDE
 				|| height > AsciiConverter.MAX_SOURCE_SIDE
 				|| (long) width * height > AsciiConverter.MAX_SOURCE_PIXELS) {
 			throw new ImageTooLargeException();
 		}
-		return draw(lines, columns, rows, width, height, background, false);
-	}
-
-	int cellWidth() {
-		return cellWidth;
-	}
-
-	int cellHeight() {
-		return cellHeight;
+		return draw(lines, columns, rows, width, height, background, braille);
 	}
 
 	private BufferedImage draw(
@@ -73,7 +55,7 @@ public class AsciiGlyphRasterizer {
 			int width,
 			int height,
 			Background background,
-			boolean evenCells) {
+			boolean braille) {
 		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 		Graphics2D graphics = image.createGraphics();
 		try {
@@ -81,17 +63,15 @@ public class AsciiGlyphRasterizer {
 			graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
 			graphics.setColor(paper(background));
 			graphics.fillRect(0, 0, width, height);
-			graphics.setFont(font);
+			graphics.setFont(braille ? cascadiaFont : plexFont);
 			graphics.setColor(ink(background));
 			FontMetrics metrics = graphics.getFontMetrics();
-			double cellW = evenCells ? cellWidth : (double) width / Math.max(1, columns);
-			double cellH = evenCells ? cellHeight : (double) height / Math.max(1, rows);
-			int baseline = evenCells
-					? Math.max(metrics.getAscent(), (cellHeight + metrics.getAscent() - metrics.getDescent()) / 2)
-					: metrics.getAscent();
+			double cellW = (double) width / Math.max(1, columns);
+			double cellH = (double) height / Math.max(1, rows);
+			int baseline = metrics.getAscent();
 			for (int row = 0; row < rows; row++) {
 				String line = row < lines.length ? lines[row] : "";
-				float y = evenCells ? row * cellHeight + baseline : (float) (row * cellH + baseline);
+				float y = (float) (row * cellH + baseline);
 				for (int column = 0; column < columns; column++) {
 					char glyph = column < line.length() ? line.charAt(column) : ' ';
 					if (glyph == ' ') {
@@ -106,21 +86,17 @@ public class AsciiGlyphRasterizer {
 		return image;
 	}
 
-	private static Font loadFont(int glyphSizePx) {
-		try (InputStream input = AsciiGlyphRasterizer.class.getResourceAsStream(FONT_RESOURCE)) {
+	private static Font loadFont(String resource, String family, int glyphSizePx) {
+		try (InputStream input = AsciiGlyphRasterizer.class.getResourceAsStream(resource)) {
 			if (input == null) {
-				throw new IllegalStateException("IBM Plex Mono font resource is missing");
+				throw new IllegalStateException(family + " font resource is missing");
 			}
 			Font created = Font.createFont(Font.TRUETYPE_FONT, input);
 			GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(created);
 			return created.deriveFont(Font.PLAIN, (float) glyphSizePx);
 		} catch (FontFormatException | IOException ex) {
-			throw new IllegalStateException("IBM Plex Mono font could not be loaded", ex);
+			throw new IllegalStateException(family + " font could not be loaded", ex);
 		}
-	}
-
-	private static int even(int value) {
-		return (value & 1) == 0 ? value : value + 1;
 	}
 
 	private static Color paper(Background background) {
