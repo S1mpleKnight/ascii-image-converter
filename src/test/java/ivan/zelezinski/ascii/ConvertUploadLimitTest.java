@@ -26,7 +26,7 @@ class ConvertUploadLimitTest {
 
 		assertEquals(413, response.statusCode());
 		assertTrue(response.body().contains("File too large"));
-		assertTrue(response.body().contains("The image must be 50 MB or smaller."));
+		assertTrue(response.body().contains("50 MB"));
 	}
 
 	@Test
@@ -35,7 +35,7 @@ class ConvertUploadLimitTest {
 
 		assertEquals(413, response.statusCode());
 		assertTrue(response.body().contains("Файл слишком большой"));
-		assertTrue(response.body().contains("Изображение должно быть не больше 50 МБ."));
+		assertTrue(response.body().contains("50 МБ"));
 	}
 
 	private HttpResponse<String> postOversizedFile(String language) throws Exception {

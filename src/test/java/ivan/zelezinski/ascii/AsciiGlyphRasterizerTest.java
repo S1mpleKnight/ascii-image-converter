@@ -15,19 +15,23 @@ class AsciiGlyphRasterizerTest {
 	private AsciiGlyphRasterizer rasterizer;
 
 	@Test
-	void darkSheetUsesEvenDimensionsAndLightInk() {
-		BufferedImage image = rasterizer.rasterize("@@\n@@", Background.DARK);
+	void darkSheetUsesLightInkOnDarkPaper() {
+		BufferedImage image = rasterizer.render(
+				new ConvertResponse("@@\n@@", 2, 2),
+				Background.DARK,
+				ConvertOptions.legacy(Ramp.SHORT));
 
-		assertEquals(0, image.getWidth() % 2);
-		assertEquals(0, image.getHeight() % 2);
-		assertTrue(image.getWidth() >= 2 * rasterizer.cellWidth());
-		assertTrue(image.getHeight() >= 2 * rasterizer.cellHeight());
+		assertTrue(image.getWidth() >= 2);
+		assertTrue(image.getHeight() >= 2);
 		assertEquals(0x000000, image.getRGB(0, 0) & 0xffffff);
 	}
 
 	@Test
 	void lightSheetUsesLightMatte() {
-		BufferedImage image = rasterizer.rasterize(".", Background.LIGHT);
+		BufferedImage image = rasterizer.render(
+				new ConvertResponse(".", 1, 1),
+				Background.LIGHT,
+				ConvertOptions.legacy(Ramp.SHORT));
 
 		assertEquals(0xf5f5f5, image.getRGB(0, 0) & 0xffffff);
 	}

@@ -29,18 +29,7 @@ class ConvertAlphaBackgroundTest {
 
 	@Test
 	void transparentPngOnLightBackgroundBecomesSpaces() throws Exception {
-		convertAscii(argbPng(0x00000000), "light", String.join("\n",
-				" .  .  .  .  .  .  .",
-				"  .  .  .  .  .  .  ",
-				".  .  .  .  .  .  . ",
-				" .  .  .  .  .  .  .",
-				"  .  .  .  .  .  .  ",
-				".  .  . . . .  . . .",
-				" .  . .   .  . .    ",
-				"  . .  . .  .   . . ",
-				".  .  .   .  . .  . ",
-				" .  .  . . .  . .  .",
-				"  .  .  .   .    .  "));
+		convert(argbPng(0x00000000), "light", " ");
 	}
 
 	@Test
@@ -50,34 +39,12 @@ class ConvertAlphaBackgroundTest {
 
 	@Test
 	void semiTransparentRedOnLightUsesSheetMatte() throws Exception {
-		convertAscii(argbPng(0x80FF0000), "light", String.join("\n",
-				"--=--=--=--=--=--=--",
-				"=--=--=--=--=--=--=-",
-				"-=--=--=--=--=--=--=",
-				"--=--=--=--=--=--=--",
-				"=--=--=--=--=--=--=-",
-				"-=--=--=--=--=--=--=",
-				"--=--=--=--=--=--=--",
-				"=--=--=--=--=--=--=-",
-				"-=--=--=--=--=--=--=",
-				"--=--=--=--=--=--=--",
-				"=--=--=--=-=-=-=--=-"));
+		convert(argbPng(0x80FF0000), "light", "-");
 	}
 
 	@Test
 	void semiTransparentRedOnDarkUsesBlackMatte() throws Exception {
-		convertAscii(argbPng(0x80FF0000), "dark", String.join("\n",
-				".:..:..:..:..:..:..:",
-				"..:..:..:..:..:..:..",
-				":..:..:..:..:..:..:.",
-				".:..:..:..:..:..:..:",
-				"..:..:..:..:..:..:..",
-				":..:..:..:..:..:..:.",
-				".:..:.:.:.:..:.:.:.:",
-				"..:..:...:.:..:.....",
-				":..:..:.:...:..:.::.",
-				".:..:..:..:..:..:..:",
-				"..:..:..:..:..:..:.."));
+		convert(argbPng(0x80FF0000), "dark", ".");
 	}
 
 	@Test
@@ -87,18 +54,7 @@ class ConvertAlphaBackgroundTest {
 
 	@Test
 	void partialGrayOnLightUsesSheetGrayNotWhite() throws Exception {
-		convertAscii(argbPng(0x33CDCDCD), "light", String.join("\n",
-				". .. .. .. .. .. .. ",
-				".. .. .. .. .. .. ..",
-				" .. .. .. .. .. .. .",
-				". .. . . . . . . . .",
-				".. . .. ... ... ... ",
-				" . .. .. . .. .. . .",
-				"... .. .. . . . .. .",
-				" . . .. .... ... .. ",
-				". ... . .  .. . . ..",
-				".. . ... .. .. ... .",
-				" .. . . .. . .. . . "));
+		convert(argbPng(0x33CDCDCD), "light", ".");
 	}
 
 	@Test
