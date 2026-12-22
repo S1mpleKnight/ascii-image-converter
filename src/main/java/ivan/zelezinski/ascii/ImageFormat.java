@@ -2,6 +2,7 @@ package ivan.zelezinski.ascii;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Optional;
 
 public final class ImageFormat {
 
@@ -9,7 +10,30 @@ public final class ImageFormat {
 	}
 
 	public static boolean isSupported(byte[] bytes) {
-		return isJpeg(bytes) || isPng(bytes) || isGif(bytes) || isBmp(bytes) || isTiff(bytes) || isWebp(bytes);
+		return isJpeg(bytes) || isPng(bytes) || isGif(bytes) || isBmp(bytes) || isTiff(bytes) || isWebp(bytes)
+				|| isHeicOrAvif(bytes);
+	}
+
+	public static Optional<ExportFormat> detect(byte[] bytes) {
+		if (isJpeg(bytes)) {
+			return Optional.of(ExportFormat.JPEG);
+		}
+		if (isPng(bytes)) {
+			return Optional.of(ExportFormat.PNG);
+		}
+		if (isGif(bytes)) {
+			return Optional.of(ExportFormat.GIF);
+		}
+		if (isBmp(bytes)) {
+			return Optional.of(ExportFormat.BMP);
+		}
+		if (isTiff(bytes)) {
+			return Optional.of(ExportFormat.TIFF);
+		}
+		if (isWebp(bytes)) {
+			return Optional.of(ExportFormat.WEBP);
+		}
+		return Optional.empty();
 	}
 
 	public static boolean isHeicOrAvif(byte[] bytes) {
