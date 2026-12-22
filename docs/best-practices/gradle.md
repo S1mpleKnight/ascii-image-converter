@@ -25,7 +25,8 @@ Gradle рекомендует:
 - один проект, исходники лежат в корневом проекте;
 - репозиторий зависимостей — `mavenCentral()`;
 - тесты запускаются через `useJUnitPlatform()`;
-- toolchain языка — Java 25.
+- toolchain языка — Java 25;
+- тестам, `bootRun` и `bootJar` нужен `--enable-native-access=ALL-UNNAMED` из-за libheif-ffm.
 
 Version catalog, convention plugins и composite `build-logic` Gradle советует для более крупных сборок. В этом одномодульном репозитории их нет; не добавляйте их без отдельной задачи.
 

@@ -13,6 +13,9 @@
 | Validation | [validation.md](validation.md) |
 | Problem Details (RFC 9457) | [problem-details.md](problem-details.md) |
 | TwelveMonkeys ImageIO 3.15.3 | [twelvemonkeys.md](twelvemonkeys.md) |
+| libheif-ffm 1.23.1-0.1.0 | [libheif-ffm.md](libheif-ffm.md) |
+| Apache Batik 1.20 | [batik.md](batik.md) |
+| Kafka | [kafka.md](kafka.md) |
 | Docker | [docker.md](docker.md) |
 | JUnit | [junit.md](junit.md) |
 

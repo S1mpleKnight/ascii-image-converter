@@ -15,6 +15,14 @@ Spring Boot описывает servlet-приложение так: `@RestContro
 - поля формы `file`, `width`, `background`, плюс необязательные `height` и `ramp`;
 - успешный ответ — JSON.
 
+Рядом стоят:
+
+- `POST /api/convert/jobs` и `GET /api/convert/jobs/{jobId}`;
+- `POST /api/export` с необязательным `format`;
+- `POST /api/convert-video`.
+
+Синхронный `POST /api/convert` остаётся для старых клиентов.
+
 Меняйте mapping и имена полей только вместе с контрактом API и тестами.
 
 ## Multipart и ошибки MVC

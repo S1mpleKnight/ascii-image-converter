@@ -26,7 +26,7 @@ README: реестр ImageIO глобален для VM и плохо стыку
 
 Загрузка плагинов из `WEB-INF/lib` без listener в README названа неподдерживаемой.
 
-Текущий код вызывает `ImageIO.scanForPlugins()` в `main`. Зависимость servlet jakarta уже объявлена. Если меняете жизненный цикл плагинов, сверяйтесь с разделом README про web app.
+Плагины регистрирует `IIOProviderContextListener` через `ServletListenerRegistrationBean`. Зависимость servlet jakarta для этого listener. Если меняете жизненный цикл плагинов, сверяйтесь с разделом README про web app.
 
 ## Память
 
