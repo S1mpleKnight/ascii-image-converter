@@ -22,3 +22,5 @@ A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun
 Start the frontend from `ascii-converter-front` with `npm run dev`. The page opens at `http://localhost:5173`.
 
 Spring Boot generated notes: [HELP.md](HELP.md).
+
+Reports on the conversion algorithm, libraries, formats, and terms: [docs/reports/](docs/reports/README.md).

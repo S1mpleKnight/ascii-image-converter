@@ -1,6 +1,6 @@
 ---
-description: Release-version security checks for each shipped version
-alwaysApply: true
+description: Use when shipping a release version, cutting a tag, or running the pre-release security checks
+alwaysApply: false
 ---
 
 # Release security checks

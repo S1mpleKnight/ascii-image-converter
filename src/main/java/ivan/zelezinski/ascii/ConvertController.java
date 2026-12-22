@@ -22,12 +22,17 @@ public class ConvertController {
 	public ConvertResponse convert(
 			@RequestParam("file") MultipartFile file,
 			@RequestParam(name = "width", required = false) Integer width,
-			@RequestParam(name = "background", required = false) String background) {
+			@RequestParam(name = "height", required = false) Integer height,
+			@RequestParam(name = "background", required = false) String background,
+			@RequestParam(name = "ramp", required = false) String ramp) {
 		int resolvedWidth = Optional.ofNullable(width).orElse(100);
-		if (resolvedWidth < 20 || resolvedWidth > 200) {
+		if (resolvedWidth < 20 || resolvedWidth > 400) {
 			throw new InvalidConvertRequestException("invalid-width");
 		}
+		Optional<Integer> requestedHeight = Optional.ofNullable(height);
+		requestedHeight.ifPresent(ConvertController::requireHeightInRange);
 		Background parsedBackground = parseBackground(Optional.ofNullable(background).orElse("dark"));
+		Ramp parsedRamp = parseRamp(Optional.ofNullable(ramp).orElse("short"));
 		try {
 			byte[] bytes = file.getBytes();
 			if (bytes.length == 0) {
@@ -42,9 +47,20 @@ public class ConvertController {
 			if (!ImageFormat.isSupported(bytes)) {
 				throw new UnsupportedImageException("unsupported-image");
 			}
-			return asciiConverter.convert(new ByteArrayInputStream(bytes), resolvedWidth, parsedBackground);
+			return asciiConverter.convert(
+					new ByteArrayInputStream(bytes),
+					resolvedWidth,
+					requestedHeight,
+					parsedBackground,
+					parsedRamp);
 		} catch (IOException ex) {
 			throw new UnreadableImageException(ex);
+		}
+	}
+
+	private static void requireHeightInRange(int height) {
+		if (height < 1 || height > AsciiConverter.MAX_ASCII_HEIGHT) {
+			throw new InvalidConvertRequestException("invalid-height");
 		}
 	}
 
@@ -56,6 +72,16 @@ public class ConvertController {
 			return Background.LIGHT;
 		}
 		throw new InvalidConvertRequestException("invalid-background");
+	}
+
+	private static Ramp parseRamp(String ramp) {
+		if ("short".equals(ramp)) {
+			return Ramp.SHORT;
+		}
+		if ("long".equals(ramp)) {
+			return Ramp.LONG;
+		}
+		throw new InvalidConvertRequestException("invalid-ramp");
 	}
 
 }

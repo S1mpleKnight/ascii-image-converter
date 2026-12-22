@@ -1,6 +1,6 @@
 ---
-description: Commit message format, 300-line commit limit, and branch model
-alwaysApply: true
+description: Use when committing, writing a commit message, creating or switching a branch, or opening a pull request
+alwaysApply: false
 ---
 
 # Git workflow

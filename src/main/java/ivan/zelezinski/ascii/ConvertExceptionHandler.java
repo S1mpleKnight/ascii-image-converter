@@ -91,6 +91,12 @@ public class ConvertExceptionHandler extends ResponseEntityExceptionHandler {
 		if ("background".equals(parameterName)) {
 			return "invalid-background";
 		}
+		if ("height".equals(parameterName)) {
+			return "invalid-height";
+		}
+		if ("ramp".equals(parameterName)) {
+			return "invalid-ramp";
+		}
 		return "invalid-width";
 	}
 

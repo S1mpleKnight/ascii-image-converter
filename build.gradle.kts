@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "ivan.zelezinski"
-version = "1.0.0"
+version = "1.0.1"
 description = "Web service that converts images to ASCII art"
 
 java {
@@ -21,10 +21,12 @@ repositories {
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
+	implementation("com.twelvemonkeys.common:common-image:3.15.3")
 	implementation("com.twelvemonkeys.imageio:imageio-jpeg:3.15.3")
 	implementation("com.twelvemonkeys.imageio:imageio-bmp:3.15.3")
 	implementation("com.twelvemonkeys.imageio:imageio-tiff:3.15.3")
 	implementation("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
+	implementation("com.twelvemonkeys.contrib:contrib:3.15.3")
 	implementation("com.twelvemonkeys.servlet:servlet:3.15.3:jakarta")
 	developmentOnly("org.springframework.boot:spring-boot-devtools")
 	testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
