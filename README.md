@@ -21,9 +21,7 @@ A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun
 
 `POST /api/convert` stays synchronous. `POST /api/convert/jobs` accepts a job; `GET /api/convert/jobs/{jobId}` returns the status and, when ready, the ASCII result.
 
-`POST /api/export` takes the same multipart fields as convert, plus optional `format` (`jpeg`, `png`, `gif`, `bmp`, `tiff`, `webp`). If `format` is omitted, JPEG/PNG/GIF/BMP/TIFF/WebP keep the uploaded type; HEIC, AVIF, and SVG default to PNG. WebP uses FFmpeg with libwebp when `ffmpeg` is on PATH; otherwise the service uses the bundled `sober-imageio-webp` writer.
-
-`POST /api/convert-video` needs `ffmpeg` and `ffprobe` on `PATH`, or the commands set by `ascii.ffmpeg.command` and `ascii.ffprobe.command`. The Docker image installs the distribution `ffmpeg` package. Without those binaries image conversion still works, and video conversion returns Problem Details that FFmpeg is unavailable.
+`POST /api/export` takes the same multipart fields as convert, plus optional `format` (`jpeg`, `png`, `gif`, `bmp`, `tiff`, `webp`). If `format` is omitted, JPEG/PNG/GIF/BMP/TIFF/WebP keep the uploaded type; HEIC, AVIF, and SVG default to PNG. WebP uses FFmpeg with libwebp when `ffmpeg` is on PATH; otherwise the service uses the bundled `sober-imageio-webp` writer. The Docker image installs the distribution `ffmpeg` package so WebP export can use libwebp.
 
 Start the frontend from `ascii-converter-front` with `npm run dev`. The page opens at `http://localhost:5173`.
 

@@ -25,7 +25,7 @@ public class AsciiGlyphRasterizer {
 	private final int cellWidth;
 	private final int cellHeight;
 
-	public AsciiGlyphRasterizer(@Value("${ascii.video.glyph-size-px:12}") int glyphSizePx) {
+	public AsciiGlyphRasterizer(@Value("${ascii.export.glyph-size-px:12}") int glyphSizePx) {
 		this.glyphSizePx = glyphSizePx;
 		this.font = loadFont(glyphSizePx);
 		this.cellWidth = Math.max(1, Math.round(glyphSizePx * 0.6f));
