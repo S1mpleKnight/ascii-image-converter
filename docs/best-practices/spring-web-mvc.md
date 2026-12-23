@@ -32,7 +32,7 @@ Spring Boot описывает servlet-приложение так: `@RestContro
 
 ## CORS
 
-CORS настраивают явно: разрешённый origin, методы и заголовки. Для `/api/**` разрешены origin из `ascii.cors.allowed-origins` (по умолчанию `http://localhost:5173`) и тот же origin, что у запроса: схема, хост и порт совпадают с `Host` или `X-Forwarded-Host` и с `X-Forwarded-Proto`. Так страница на домашнем сервере ходит в API через nginx с одного адреса, в том числе когда HTTPS заканчивается на Cloudflare, а контейнер nginx слушает HTTP. Чужой origin получает 403.
+CORS настраивают явно: разрешённый origin, методы и заголовки. Для `/api/**` разрешены origin из `ascii.cors.allowed-origins` (по умолчанию `http://localhost:5173`) и тот же origin, что у запроса: схема, хост и порт совпадают с `Host` и схемой соединения. `X-Forwarded-Host` и `X-Forwarded-Proto` учитываются только при `ascii.cors.trust-forwarded-headers=true`. По умолчанию флаг выключен: прямой доступ к `:8080` не должен принимать эти заголовки от клиента. Домашний overlay `compose.home.yaml` включает флаг, потому что nginx перезаписывает forwarded-заголовки и остаётся единственным входом к API. Так страница на домашнем сервере ходит в API через nginx с одного адреса, в том числе когда HTTPS заканчивается на Cloudflare, а контейнер nginx слушает HTTP. Чужой origin получает 403.
 
 ## Источники
 

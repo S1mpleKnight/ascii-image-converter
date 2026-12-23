@@ -61,30 +61,29 @@ class ConvertCorsTest {
 	}
 
 	@Test
-	void convertJobsAllowHttpsOriginWhenForwardedProtoIsHttps() throws Exception {
+	void convertJobsRejectSpoofedForwardedHostWhenProxyUntrusted() throws Exception {
 		mockMvc.perform(multipart("/api/convert/jobs")
 						.file(pngFile())
 						.param("width", "20")
 						.param("background", "dark")
 						.header("Accept-Language", "en")
-						.header("Host", "bulochnaya-7.fun")
-						.header("X-Forwarded-Host", "bulochnaya-7.fun")
+						.header("Host", "localhost:8080")
+						.header("X-Forwarded-Host", "evil.example")
 						.header("X-Forwarded-Proto", "https")
-						.header("Origin", "https://bulochnaya-7.fun"))
-				.andExpect(status().isAccepted());
+						.header("Origin", "https://evil.example"))
+				.andExpect(status().isForbidden());
 	}
 
 	@Test
-	void convertJobsRejectHttpsOriginWhenForwardedProtoIsHttp() throws Exception {
+	void convertJobsRejectSpoofedForwardedProtoWhenProxyUntrusted() throws Exception {
 		mockMvc.perform(multipart("/api/convert/jobs")
 						.file(pngFile())
 						.param("width", "20")
 						.param("background", "dark")
 						.header("Accept-Language", "en")
-						.header("Host", "bulochnaya-7.fun")
-						.header("X-Forwarded-Host", "bulochnaya-7.fun")
-						.header("X-Forwarded-Proto", "http")
-						.header("Origin", "https://bulochnaya-7.fun"))
+						.header("Host", "192.168.1.50")
+						.header("X-Forwarded-Proto", "https")
+						.header("Origin", "https://192.168.1.50"))
 				.andExpect(status().isForbidden());
 	}
 
