@@ -69,6 +69,7 @@ public class ConvertAdmissionFilter extends OncePerRequestFilter {
 		ProblemDetail problem = ProblemDetail.forStatus(status);
 		problem.setTitle(messageSource.getMessage(code + ".title", null, locale));
 		problem.setDetail(messageSource.getMessage(code + ".detail", null, locale));
+		problem.setProperty("code", code);
 		jsonMapper.writeValue(response.getOutputStream(), problem);
 	}
 

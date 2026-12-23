@@ -66,7 +66,8 @@ class ExportStoreFullApiTest {
 							.header("Accept-Language", "en"))
 					.andExpect(status().isConflict())
 					.andExpect(jsonPath("$.status").value(409))
-					.andExpect(jsonPath("$.title").value("Store full"));
+					.andExpect(jsonPath("$.title").value("Store full"))
+					.andExpect(jsonPath("$.code").value("store-full"));
 		} finally {
 			exportJobIds.forEach(exportJobStore::remove);
 		}
@@ -84,7 +85,8 @@ class ExportStoreFullApiTest {
 		String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
 		mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.title").value("Export not ready"));
+				.andExpect(jsonPath("$.title").value("Export not ready"))
+				.andExpect(jsonPath("$.code").value("export-not-ready"));
 	}
 
 	private String succeededConvertJob() throws Exception {

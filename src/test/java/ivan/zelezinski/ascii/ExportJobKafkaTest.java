@@ -109,7 +109,8 @@ class ExportJobKafkaTest {
 
 			mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
 					.andExpect(status().isConflict())
-					.andExpect(jsonPath("$.title").value("Export not ready"));
+					.andExpect(jsonPath("$.title").value("Export not ready"))
+					.andExpect(jsonPath("$.code").value("export-not-ready"));
 
 			FILES.put(exportJobId, PNG_BYTES);
 			kafkaTemplate.send(

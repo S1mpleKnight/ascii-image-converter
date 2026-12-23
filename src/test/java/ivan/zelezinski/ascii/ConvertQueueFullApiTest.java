@@ -66,7 +66,8 @@ class ConvertQueueFullApiTest {
 						.header("Accept-Language", "en"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.status").value(409))
-				.andExpect(jsonPath("$.title").value("Queue full"));
+				.andExpect(jsonPath("$.title").value("Queue full"))
+				.andExpect(jsonPath("$.code").value("queue-full"));
 
 		mockMvc.perform(multipart("/api/convert")
 						.file(jpegFile())
@@ -74,7 +75,8 @@ class ConvertQueueFullApiTest {
 						.param("background", "dark")
 						.header("Accept-Language", "en"))
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.title").value("Queue full"));
+				.andExpect(jsonPath("$.title").value("Queue full"))
+				.andExpect(jsonPath("$.code").value("queue-full"));
 	}
 
 	private void assertTrueStarted() throws InterruptedException {
