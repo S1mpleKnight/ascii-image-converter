@@ -16,7 +16,7 @@ $env:Path = "C:\Program Files\Docker\Docker\resources\bin;" + $env:Path
 docker compose up --build
 ```
 
-The API listens at `http://localhost:8080`. Compose also starts Kafka and `file-management` (internal port 8081) and runs the API with the `kafka` profile.
+The API listens at `http://localhost:8080`. Compose also starts Kafka and `file-management` (internal port 8081) and runs the API with the `kafka` profile. The API waits until `file-management` reports healthy on `GET /health`.
 
 A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun`. That needs JDK 25 and binds the API to `127.0.0.1:8080`. `bootRun` already passes `--enable-native-access=ALL-UNNAMED` for HEIC/AVIF. Without the `kafka` profile the convert job queue stays in process, and image export is unavailable.
 
