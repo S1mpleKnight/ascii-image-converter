@@ -33,6 +33,7 @@ services:
     environment:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
       ASCII_EXPORT_HMAC_SECRET: ${ASCII_EXPORT_HMAC_SECRET}
+      FILE_MANAGEMENT_INTERNAL_TOKEN: ${FILE_MANAGEMENT_INTERNAL_TOKEN}
     depends_on:
       kafka:
         condition: service_healthy
@@ -46,6 +47,7 @@ services:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
       FILE_MANAGEMENT_BASE_URL: http://file-management:8081
       ASCII_EXPORT_HMAC_SECRET: ${ASCII_EXPORT_HMAC_SECRET}
+      FILE_MANAGEMENT_INTERNAL_TOKEN: ${FILE_MANAGEMENT_INTERNAL_TOKEN}
     depends_on:
       kafka:
         condition: service_healthy
