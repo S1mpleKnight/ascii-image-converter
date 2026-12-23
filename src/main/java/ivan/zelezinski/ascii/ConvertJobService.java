@@ -67,6 +67,8 @@ public class ConvertJobService {
 			job.fail("image-too-large", HttpStatus.CONTENT_TOO_LARGE.value());
 		} catch (UnreadableImageException | IOException ex) {
 			job.fail("unreadable-image", HttpStatus.UNPROCESSABLE_CONTENT.value());
+		} catch (InvalidConvertRequestException ex) {
+			job.fail(ex.getCode(), HttpStatus.BAD_REQUEST.value());
 		} catch (RuntimeException ex) {
 			job.fail("convert-failed", HttpStatus.INTERNAL_SERVER_ERROR.value());
 		}

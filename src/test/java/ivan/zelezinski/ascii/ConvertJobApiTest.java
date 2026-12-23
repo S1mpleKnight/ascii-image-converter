@@ -109,6 +109,45 @@ class ConvertJobApiTest {
 	}
 
 	@Test
+	void jobHeightBelowProportionalFailsWithInvalidHeight() throws Exception {
+		MvcResult submitted = mockMvc.perform(multipart("/api/convert/jobs")
+						.file(jpegFile())
+						.param("width", "20")
+						.param("height", "10")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isAccepted())
+				.andReturn();
+		String jobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("jobId");
+
+		MvcResult done = pollUntilTerminal(jobId, "en");
+		assertEquals("FAILED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
+		jsonPath("$.problem.status").value(400).match(done);
+		jsonPath("$.problem.title").value("Invalid height").match(done);
+		jsonPath("$.problem.detail")
+				.value("Height must be an integer from the proportional height of this image up to 400.")
+				.match(done);
+	}
+
+	@Test
+	void jobHeightBelowProportionalFailsWithRussianInvalidHeight() throws Exception {
+		MvcResult submitted = mockMvc.perform(multipart("/api/convert/jobs")
+						.file(jpegFile())
+						.param("width", "20")
+						.param("height", "10")
+						.param("background", "dark")
+						.header("Accept-Language", "ru"))
+				.andExpect(status().isAccepted())
+				.andReturn();
+		String jobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("jobId");
+
+		MvcResult done = pollUntilTerminal(jobId, "ru");
+		assertEquals("FAILED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
+		jsonPath("$.problem.status").value(400).match(done);
+		jsonPath("$.problem.title").value("Некорректная высота").match(done);
+	}
+
+	@Test
 	void syncConvertStillReturnsAsciiWithoutJobId() throws Exception {
 		mockMvc.perform(multipart("/api/convert")
 						.file(jpegFile())
