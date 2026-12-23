@@ -22,7 +22,7 @@ A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun
 
 `POST /api/convert` stays synchronous. `POST /api/convert/jobs` accepts a job; `GET /api/convert/jobs/{jobId}` returns the status and, when ready, the ASCII result. A successful convert job keeps the ASCII sheet, width, height, background, algorithm, and original upload filename for 15 minutes.
 
-The converter runs one convert at a time. The in-process wait queue holds 16 pending job ids. Live convert jobs and live export jobs are each capped at 32. A full queue, a busy synchronous convert, or a full store returns HTTP 409 Problem Details with code `queue-full` or `store-full`. Kafka send timeout stays HTTP 503.
+The converter runs one convert at a time. The in-process wait queue holds 16 pending job ids. Live convert jobs and live export jobs are each capped at 32. Convert jobs also keep at most 128 MiB of upload bytes; a finished job drops its upload. A full queue, a busy synchronous convert, or a full store returns HTTP 409 Problem Details with code `queue-full` or `store-full`. Kafka send timeout stays HTTP 503.
 
 After a convert job succeeds, the page starts export with `POST /api/export/jobs` and JSON `{ "convertJobId", "format" }`. `format` is `jpeg`, `png`, `gif`, `bmp`, `tiff`, or `webp`. The response is 202 `{ exportJobId, status }`. `GET /api/export/jobs/{exportJobId}` returns `QUEUED`, `RUNNING`, `SUCCEEDED`, or `FAILED`, plus `problem` on failure. `GET /api/export/jobs/{exportJobId}/file` returns the image bytes when the job has succeeded. The converter publishes the sheet to Kafka topic `ascii.export.jobs`; `file-management-service` rasterizes it and stores the file. Image bytes stay off Kafka. Export jobs also expire after 15 minutes.
 
