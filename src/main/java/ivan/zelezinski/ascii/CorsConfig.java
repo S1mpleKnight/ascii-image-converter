@@ -37,7 +37,7 @@ public class CorsConfig {
 	private CorsConfiguration configurationFor(HttpServletRequest request) {
 		CorsConfiguration configuration = new CorsConfiguration();
 		configuration.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
-		configuration.setAllowedHeaders(List.of("Accept-Language", "Content-Type"));
+		configuration.setAllowedHeaders(List.of("Accept-Language", "Content-Type", JobAccessTokens.HEADER));
 		configuration.setExposedHeaders(List.of("Content-Type", "Content-Disposition"));
 		String origin = request.getHeader(HttpHeaders.ORIGIN);
 		if (origin != null && CorsOrigins.allows(origin, allowedOrigins, request, trustForwardedHeaders)) {

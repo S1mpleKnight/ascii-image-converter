@@ -22,7 +22,7 @@ public class ConvertJobStore {
 			throw new ConvertStoreFullException();
 		}
 		String id = UUID.randomUUID().toString();
-		ConvertJob job = new ConvertJob(id, request, Instant.now());
+		ConvertJob job = new ConvertJob(id, JobAccessTokens.create(), request, Instant.now());
 		jobs.put(id, job);
 		return job;
 	}

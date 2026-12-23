@@ -31,7 +31,7 @@ public class ExportJobService {
 		this.messageSource = messageSource;
 	}
 
-	public ExportJobAccepted submit(ExportJobSubmitRequest request) {
+	public ExportJobAccepted submit(ExportJobSubmitRequest request, String accessToken) {
 		ExportFormat exportFormat = ExportFormat.parse(
 				Optional.ofNullable(request).map(ExportJobSubmitRequest::format).orElse(null));
 		String convertJobId = Optional.ofNullable(request).map(ExportJobSubmitRequest::convertJobId).orElse(null);
@@ -39,6 +39,9 @@ public class ExportJobService {
 			throw new ConvertJobNotFoundException();
 		}
 		ConvertJob convertJob = convertJobStore.require(convertJobId);
+		if (!JobAccessTokens.matches(convertJob.accessToken(), accessToken)) {
+			throw new ConvertJobNotFoundException();
+		}
 		ConvertExportSource source = convertJob.exportSource().orElseThrow(ConvertJobNotReadyException::new);
 		admission.rejectIfCannotAcceptExport();
 		ExportJob job = exportJobStore.create(exportFormat.parameter());
@@ -52,7 +55,8 @@ public class ExportJobService {
 				source.algorithm(),
 				exportFormat.parameter(),
 				downloadName,
-				job.createdAt());
+				job.createdAt(),
+				job.accessToken());
 		try {
 			queue.enqueue(message);
 			job.markRunning();
@@ -66,11 +70,11 @@ public class ExportJobService {
 			exportJobStore.remove(job.id());
 			throw ex;
 		}
-		return new ExportJobAccepted(job.id(), job.status());
+		return new ExportJobAccepted(job.id(), job.accessToken(), job.status());
 	}
 
-	public ExportJobView view(String exportJobId, Locale locale) {
-		ExportJob job = exportJobStore.require(exportJobId);
+	public ExportJobView view(String exportJobId, String accessToken, Locale locale) {
+		ExportJob job = requireExportJob(exportJobId, accessToken);
 		ConvertJobStatus status = job.status();
 		if (status == ConvertJobStatus.FAILED) {
 			return new ExportJobView(job.id(), status, problem(job, locale));
@@ -78,8 +82,8 @@ public class ExportJobService {
 		return new ExportJobView(job.id(), status, null);
 	}
 
-	public ExportJobFile file(String exportJobId, Locale locale) {
-		ExportJob job = exportJobStore.require(exportJobId);
+	public ExportJobFile file(String exportJobId, String accessToken, Locale locale) {
+		ExportJob job = requireExportJob(exportJobId, accessToken);
 		ConvertJobStatus status = job.status();
 		if (status == ConvertJobStatus.FAILED) {
 			throw new ExportFailedException(problem(job, locale));
@@ -87,7 +91,7 @@ public class ExportJobService {
 		if (status != ConvertJobStatus.SUCCEEDED) {
 			throw new ExportNotReadyException();
 		}
-		byte[] bytes = fileManagementClient.fetch(job.id());
+		byte[] bytes = fileManagementClient.fetch(job.id(), job.accessToken());
 		String contentType = job.contentType().orElse("application/octet-stream");
 		String fileName = job.fileName().orElse("ascii." + job.format());
 		return new ExportJobFile(bytes, contentType, fileName);
@@ -129,6 +133,14 @@ public class ExportJobService {
 			status = HttpStatus.INTERNAL_SERVER_ERROR.value();
 		}
 		return new ConvertJobProblem(remote.title(), remote.detail(), status);
+	}
+
+	private ExportJob requireExportJob(String exportJobId, String accessToken) {
+		ExportJob job = exportJobStore.require(exportJobId);
+		if (!JobAccessTokens.matches(job.accessToken(), accessToken)) {
+			throw new ExportJobNotFoundException();
+		}
+		return job;
 	}
 
 	private ConvertJobProblem problem(ExportJob job, Locale locale) {

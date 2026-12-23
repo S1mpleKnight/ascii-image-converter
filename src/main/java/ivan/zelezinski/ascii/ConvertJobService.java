@@ -37,7 +37,7 @@ public class ConvertJobService {
 			store.remove(job.id());
 			throw ex;
 		}
-		return new ConvertJobAccepted(job.id(), ConvertJobStatus.QUEUED);
+		return new ConvertJobAccepted(job.id(), job.accessToken(), ConvertJobStatus.QUEUED);
 	}
 
 	public ConvertResponse convertNow(ConvertJobRequest request) throws IOException {
@@ -71,8 +71,11 @@ public class ConvertJobService {
 		throw new InvalidConvertRequestException(code);
 	}
 
-	public ConvertJobView view(String jobId, Locale locale) {
+	public ConvertJobView view(String jobId, String accessToken, Locale locale) {
 		ConvertJob job = store.require(jobId);
+		if (!JobAccessTokens.matches(job.accessToken(), accessToken)) {
+			throw new ConvertJobNotFoundException();
+		}
 		ConvertJobStatus status = job.status();
 		if (status == ConvertJobStatus.SUCCEEDED) {
 			ConvertResponse result = job.result().orElseThrow();

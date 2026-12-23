@@ -66,8 +66,9 @@ class ConvertOverloadApiTest {
 				int statusCode = last.getResponse().getStatus();
 				if (statusCode == 202) {
 					String jobId = (String) JSON.parseMap(last.getResponse().getContentAsString()).get("jobId");
+					String accessToken = (String) JSON.parseMap(last.getResponse().getContentAsString()).get("accessToken");
 					jobIds.add(jobId);
-					MvcResult done = pollUntilTerminal(jobId);
+					MvcResult done = pollUntilTerminal(jobId, accessToken);
 					assertEquals("SUCCEEDED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
 					continue;
 				}
@@ -104,12 +105,14 @@ class ConvertOverloadApiTest {
 				.andExpect(status().isAccepted())
 				.andReturn();
 		String jobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("jobId");
+		String accessToken = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("accessToken");
 		try {
-			pollUntilTerminal(jobId);
+			pollUntilTerminal(jobId, accessToken);
 			mockMvc.perform(post("/api/export/jobs")
 							.contentType(MediaType.APPLICATION_JSON)
 							.content("{\"convertJobId\":\"" + jobId + "\",\"format\":\"png\"}")
-							.header("Accept-Language", "en"))
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, accessToken))
 					.andExpect(status().isConflict())
 					.andExpect(jsonPath("$.title").value("Conversion job not ready"))
 					.andExpect(jsonPath("$.code").value("convert-job-not-ready"));
@@ -127,16 +130,19 @@ class ConvertOverloadApiTest {
 				.andExpect(status().isAccepted())
 				.andReturn();
 		String jobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("jobId");
-		MvcResult done = pollUntilTerminal(jobId);
+		String accessToken = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("accessToken");
+		MvcResult done = pollUntilTerminal(jobId, accessToken);
 		assertEquals("SUCCEEDED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
 		return jobId;
 	}
 
-	private MvcResult pollUntilTerminal(String jobId) throws Exception {
+	private MvcResult pollUntilTerminal(String jobId, String accessToken) throws Exception {
 		Instant deadline = Instant.now().plus(Duration.ofSeconds(10));
 		MvcResult last = null;
 		while (Instant.now().isBefore(deadline)) {
-			last = mockMvc.perform(get("/api/convert/jobs/" + jobId).header("Accept-Language", "en"))
+			last = mockMvc.perform(get("/api/convert/jobs/" + jobId)
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, accessToken))
 					.andExpect(status().isOk())
 					.andReturn();
 			String jobStatus = (String) JSON.parseMap(last.getResponse().getContentAsString()).get("status");

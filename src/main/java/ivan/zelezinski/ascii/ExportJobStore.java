@@ -34,7 +34,7 @@ public class ExportJobStore {
 				job = null;
 			} else {
 				String id = UUID.randomUUID().toString();
-				job = new ExportJob(id, format, clock.instant());
+				job = new ExportJob(id, JobAccessTokens.create(), format, clock.instant());
 				jobs.put(id, job);
 			}
 		}
