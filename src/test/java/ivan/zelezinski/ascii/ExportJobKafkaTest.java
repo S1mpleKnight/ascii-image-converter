@@ -2,6 +2,7 @@ package ivan.zelezinski.ascii;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -116,6 +117,9 @@ class ExportJobKafkaTest {
 			assertEquals("png", job.get("format"));
 			assertEquals("white-ascii.png", job.get("fileName"));
 			assertTrue(((String) job.get("ascii")).contains("@"));
+			Instant createdAt = Instant.parse(job.get("createdAt").toString());
+			assertTrue(createdAt.isAfter(Instant.now().minus(Duration.ofMinutes(1))));
+			assertFalse(createdAt.isAfter(Instant.now().plusSeconds(5)));
 
 			mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
 					.andExpect(status().isConflict())
