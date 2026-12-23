@@ -61,6 +61,34 @@ class ConvertCorsTest {
 	}
 
 	@Test
+	void convertJobsAllowHttpsOriginWhenForwardedProtoIsHttps() throws Exception {
+		mockMvc.perform(multipart("/api/convert/jobs")
+						.file(pngFile())
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en")
+						.header("Host", "bulochnaya-7.fun")
+						.header("X-Forwarded-Host", "bulochnaya-7.fun")
+						.header("X-Forwarded-Proto", "https")
+						.header("Origin", "https://bulochnaya-7.fun"))
+				.andExpect(status().isAccepted());
+	}
+
+	@Test
+	void convertJobsRejectHttpsOriginWhenForwardedProtoIsHttp() throws Exception {
+		mockMvc.perform(multipart("/api/convert/jobs")
+						.file(pngFile())
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en")
+						.header("Host", "bulochnaya-7.fun")
+						.header("X-Forwarded-Host", "bulochnaya-7.fun")
+						.header("X-Forwarded-Proto", "http")
+						.header("Origin", "https://bulochnaya-7.fun"))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
 	void convertRejectsForeignOrigin() throws Exception {
 		mockMvc.perform(multipart("/api/convert")
 						.file(pngFile())
