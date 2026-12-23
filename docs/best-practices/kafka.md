@@ -17,13 +17,13 @@
 
 Документация Spring Kafka: сериализаторы ключа и значения задают явно, если сообщение — строка.
 
-Официальный образ Apache Kafka `apache/kafka:4.4.0` работает в режиме KRaft без ZooKeeper. Для одного узла в Docker Compose нужны роли broker+controller, отдельные listeners для хоста и для сети compose, и фактор репликации внутренних тем `1`.
+Официальный образ Apache Kafka `apache/kafka:4.4.0` работает в режиме KRaft без ZooKeeper. Для одного узла в Docker Compose нужны роли broker+controller, listener для сети compose и фактор репликации внутренних тем `1`. Listener для хоста нужен только если клиент на машине разработчика должен ходить в брокер; локальный `compose.yaml` такой порт не публикует.
 
 ## Как это стыкуется с текущим API
 
 По умолчанию `ascii.convert.queue=in-process`: очередь конвертации живёт в процессе, Kafka listener не стартует. Так работают `bootRun` и обычные тесты. Выгрузка изображения в этом режиме недоступна.
 
-Профиль `kafka` ставит `ascii.convert.queue=kafka` и включает listener. `spring.kafka.listener.concurrency=1`, темы создаются с одной партицией. Compose поднимает брокер, `file-management` и API с этим профилем. Конвертер публикует JSON задачи выгрузки в `ascii.export.jobs` и читает JSON результата из `ascii.export.results`. Байты картинки в Kafka не кладутся: страница забирает файл у конвертера, конвертер читает его у file-management по HTTP.
+Профиль `kafka` ставит `ascii.convert.queue=kafka` и включает listener. `spring.kafka.listener.concurrency=1`, темы создаются с одной партицией. Compose поднимает брокер, `file-management` и API с этим профилем. API и file-management в контейнерах ходят в Kafka по `kafka:19092`. Конвертер публикует JSON задачи выгрузки в `ascii.export.jobs` и читает JSON результата из `ascii.export.results`. Байты картинки в Kafka не кладутся: страница забирает файл у конвертера, конвертер читает его у file-management по HTTP.
 
 Тесты `ConvertJobKafkaTest` и `ExportJobKafkaTest` поднимают Embedded Kafka из `spring-boot-starter-kafka-test`. Отдельный кластер для тестов не нужен.
 
