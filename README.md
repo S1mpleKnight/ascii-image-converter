@@ -9,16 +9,17 @@ Image export: neighboring repository `file-management-service`.
 
 Conversion needs this API and the frontend running. Image export also needs Kafka and `file-management-service`.
 
-From this repository, start the API with Docker Compose. Clone `file-management-service` as a sibling first. On Windows PowerShell, if `docker` is not on PATH:
+From this repository, start the API with Docker Compose. Clone `file-management-service` as a sibling first. Set `FILE_MANAGEMENT_INTERNAL_TOKEN` to the same secret on this API and on `file-management-service`. Compose keeps file-management on internal port 8081 and does not publish that port. On Windows PowerShell, if `docker` is not on PATH:
 
 ```powershell
 $env:Path = "C:\Program Files\Docker\Docker\resources\bin;" + $env:Path
+$env:FILE_MANAGEMENT_INTERNAL_TOKEN = "replace-with-a-long-random-secret"
 docker compose up --build
 ```
 
-The API listens at `http://localhost:8080`. Compose also starts Kafka and `file-management` (internal port 8081) and runs the API with the `kafka` profile.
+The API listens at `http://localhost:8080`. Compose also starts Kafka and `file-management` (internal port 8081) and runs the API with the `kafka` profile. The converter sends `X-Internal-Token` when it reads `GET /internal/exports/{exportJobId}/file`.
 
-A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun`. That needs JDK 25 and binds the API to `127.0.0.1:8080`. `bootRun` already passes `--enable-native-access=ALL-UNNAMED` for HEIC/AVIF. Without the `kafka` profile the convert job queue stays in process, and image export is unavailable.
+A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun`. That needs JDK 25 and binds the API to `127.0.0.1:8080`. `bootRun` already passes `--enable-native-access=ALL-UNNAMED` for HEIC/AVIF. Without the `kafka` profile the convert job queue stays in process, and image export is unavailable. Image export with a local `file-management-service` also needs the same `FILE_MANAGEMENT_INTERNAL_TOKEN` on both processes.
 
 `POST /api/convert` stays synchronous. `POST /api/convert/jobs` accepts a job; `GET /api/convert/jobs/{jobId}` returns the status and, when ready, the ASCII result. A successful convert job keeps the ASCII sheet, width, height, background, algorithm, and original upload filename for 15 minutes.
 
@@ -53,7 +54,7 @@ $env:Path = "C:\Program Files\Docker\Docker\resources\bin;" + $env:Path
 
 The home stack keeps Kafka, the API, and file-management on the Compose network. The only published port is the frontend: `0.0.0.0:80` by default. Open `http://<server-ip>/`. The page and `/api` share that origin.
 
-Copy `.env.example` to `.env` to change the bind address or port, for example `HTTP_PORT=8088` if port 80 is taken. There are no secrets in these files. HTTPS, a domain name, and host firewall rules are left to the server.
+Copy `.env.example` to `.env` to change the bind address or port, for example `HTTP_PORT=8088` if port 80 is taken. Put `FILE_MANAGEMENT_INTERNAL_TOKEN` in that `.env` or in the process environment. Do not commit the secret. HTTPS, a domain name, and host firewall rules are left to the server.
 
 Local development still uses `docker compose up --build` and keeps the API on `127.0.0.1:8080`.
 

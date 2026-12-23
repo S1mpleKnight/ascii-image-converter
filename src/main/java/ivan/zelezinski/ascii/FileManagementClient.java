@@ -12,12 +12,15 @@ public class FileManagementClient {
 
 	private final RestClient restClient;
 
-	public FileManagementClient(@Value("${ascii.file-management.base-url}") String baseUrl) {
+	public FileManagementClient(
+			@Value("${ascii.file-management.base-url}") String baseUrl,
+			@Value("${ascii.file-management.internal-token}") String internalToken) {
 		JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory();
 		requestFactory.setReadTimeout(Duration.ofSeconds(30));
 		this.restClient = RestClient.builder()
 				.baseUrl(baseUrl)
 				.requestFactory(requestFactory)
+				.defaultHeader("X-Internal-Token", internalToken)
 				.build();
 	}
 

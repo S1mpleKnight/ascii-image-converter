@@ -60,6 +60,7 @@ class ExportJobKafkaTest {
 	private static final JsonParser JSON = JsonParserFactory.getJsonParser();
 	private static final byte[] PNG_BYTES = pngBytes();
 	private static final Map<String, byte[]> FILES = new ConcurrentHashMap<>();
+	private static final String INTERNAL_TOKEN = "test-internal-token";
 	private static final HttpServer FILE_SERVER = startFileServer();
 
 	@Autowired
@@ -74,6 +75,7 @@ class ExportJobKafkaTest {
 	@DynamicPropertySource
 	static void fileManagementUrl(DynamicPropertyRegistry registry) {
 		registry.add("ascii.file-management.base-url", () -> "http://127.0.0.1:" + FILE_SERVER.getAddress().getPort());
+		registry.add("ascii.file-management.internal-token", () -> INTERNAL_TOKEN);
 	}
 
 	@AfterAll
@@ -264,6 +266,12 @@ class ExportJobKafkaTest {
 				String suffix = "/file";
 				if (!path.startsWith(prefix) || !path.endsWith(suffix)) {
 					exchange.sendResponseHeaders(404, -1);
+					exchange.close();
+					return;
+				}
+				String token = exchange.getRequestHeaders().getFirst("X-Internal-Token");
+				if (!INTERNAL_TOKEN.equals(token)) {
+					exchange.sendResponseHeaders(401, -1);
 					exchange.close();
 					return;
 				}
