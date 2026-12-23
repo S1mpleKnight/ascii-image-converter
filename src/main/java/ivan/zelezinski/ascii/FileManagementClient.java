@@ -36,4 +36,14 @@ public class FileManagementClient {
 		}
 	}
 
+	public void delete(String exportJobId) {
+		try {
+			restClient.delete()
+					.uri("/internal/exports/{exportJobId}", exportJobId)
+					.retrieve()
+					.toBodilessEntity();
+		} catch (RestClientException ignored) {
+		}
+	}
+
 }

@@ -105,6 +105,7 @@ class ExportJobKafkaTest {
 			assertEquals("brightness", job.get("algorithm"));
 			assertEquals("png", job.get("format"));
 			assertEquals("white-ascii.png", job.get("fileName"));
+			assertTrue(job.get("createdAt") != null);
 			assertTrue(((String) job.get("ascii")).contains("@"));
 
 			mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
@@ -262,6 +263,12 @@ class ExportJobKafkaTest {
 				String path = exchange.getRequestURI().getPath();
 				String prefix = "/internal/exports/";
 				String suffix = "/file";
+				if ("DELETE".equals(exchange.getRequestMethod()) && path.startsWith(prefix) && !path.endsWith(suffix)) {
+					FILES.remove(path.substring(prefix.length()));
+					exchange.sendResponseHeaders(204, -1);
+					exchange.close();
+					return;
+				}
 				if (!path.startsWith(prefix) || !path.endsWith(suffix)) {
 					exchange.sendResponseHeaders(404, -1);
 					exchange.close();

@@ -23,7 +23,7 @@
 
 По умолчанию `ascii.convert.queue=in-process`: очередь конвертации живёт в процессе, Kafka listener не стартует. Так работают `bootRun` и обычные тесты. Выгрузка изображения в этом режиме недоступна.
 
-Профиль `kafka` ставит `ascii.convert.queue=kafka` и включает listener. `spring.kafka.listener.concurrency=1`, темы создаются с одной партицией. Compose поднимает брокер, `file-management` и API с этим профилем. Конвертер публикует JSON задачи выгрузки в `ascii.export.jobs` и читает JSON результата из `ascii.export.results`. Байты картинки в Kafka не кладутся: страница забирает файл у конвертера, конвертер читает его у file-management по HTTP.
+Профиль `kafka` ставит `ascii.convert.queue=kafka` и включает listener. `spring.kafka.listener.concurrency=1`, темы создаются с одной партицией. Compose поднимает брокер, `file-management` и API с этим профилем. Конвертер публикует JSON задачи выгрузки в `ascii.export.jobs` и читает JSON результата из `ascii.export.results`. В задаче есть `createdAt`, чтобы file-management держал файл те же 15 минут, что и конвертер. Байты картинки в Kafka не кладутся: страница забирает файл у конвертера, конвертер читает его у file-management по HTTP. Когда задача конвертера истекает, конвертер удаляет файл через `DELETE /internal/exports/{exportJobId}`.
 
 Тесты `ConvertJobKafkaTest` и `ExportJobKafkaTest` поднимают Embedded Kafka из `spring-boot-starter-kafka-test`. Отдельный кластер для тестов не нужен.
 
