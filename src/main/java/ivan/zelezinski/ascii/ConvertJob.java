@@ -6,6 +6,7 @@ import java.util.Optional;
 final class ConvertJob {
 
 	private final String id;
+	private final String accessToken;
 	private ConvertJobRequest request;
 	private final Instant createdAt;
 	private ConvertJobStatus status;
@@ -13,8 +14,9 @@ final class ConvertJob {
 	private String failureCode;
 	private int failureStatus;
 
-	ConvertJob(String id, ConvertJobRequest request, Instant createdAt) {
+	ConvertJob(String id, String accessToken, ConvertJobRequest request, Instant createdAt) {
 		this.id = id;
+		this.accessToken = accessToken;
 		this.request = request;
 		this.createdAt = createdAt;
 		this.status = ConvertJobStatus.QUEUED;
@@ -22,6 +24,10 @@ final class ConvertJob {
 
 	String id() {
 		return id;
+	}
+
+	String accessToken() {
+		return accessToken;
 	}
 
 	synchronized ConvertJobRequest request() {

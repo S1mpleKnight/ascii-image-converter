@@ -8,5 +8,6 @@ public record ExportJobMessage(
 		String background,
 		String algorithm,
 		String format,
-		String fileName) {
+		String fileName,
+		String accessToken) {
 }

@@ -56,11 +56,14 @@ class ConvertJobKafkaTest {
 				.andExpect(jsonPath("$.status").value("QUEUED"))
 				.andReturn();
 		String jobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("jobId");
+		String accessToken = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("accessToken");
 
 		Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
 		MvcResult last = null;
 		while (Instant.now().isBefore(deadline)) {
-			last = mockMvc.perform(get("/api/convert/jobs/" + jobId).header("Accept-Language", "en"))
+			last = mockMvc.perform(get("/api/convert/jobs/" + jobId)
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, accessToken))
 					.andExpect(status().isOk())
 					.andReturn();
 			String jobStatus = (String) JSON.parseMap(last.getResponse().getContentAsString()).get("status");

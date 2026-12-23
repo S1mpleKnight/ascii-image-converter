@@ -71,6 +71,8 @@ class ExportJobKafkaTest {
 	@Autowired
 	private EmbeddedKafkaBroker embeddedKafka;
 
+	private String convertAccessToken;
+
 	@DynamicPropertySource
 	static void fileManagementUrl(DynamicPropertyRegistry registry) {
 		registry.add("ascii.file-management.base-url", () -> "http://127.0.0.1:" + FILE_SERVER.getAddress().getPort());
@@ -90,12 +92,15 @@ class ExportJobKafkaTest {
 			MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
 							.contentType(MediaType.APPLICATION_JSON)
 							.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
-							.header("Accept-Language", "en"))
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, convertAccessToken))
 					.andExpect(status().isAccepted())
 					.andExpect(jsonPath("$.exportJobId").isString())
+					.andExpect(jsonPath("$.accessToken").isString())
 					.andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("/api/export/jobs/")))
 					.andReturn();
 			String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
+			String exportAccessToken = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("accessToken");
 
 			Map<String, Object> job = awaitJob(consumer, exportJobId);
 			assertEquals(exportJobId, job.get("exportJobId"));
@@ -105,9 +110,14 @@ class ExportJobKafkaTest {
 			assertEquals("brightness", job.get("algorithm"));
 			assertEquals("png", job.get("format"));
 			assertEquals("white-ascii.png", job.get("fileName"));
+			assertEquals(exportAccessToken, job.get("accessToken"));
 			assertTrue(((String) job.get("ascii")).contains("@"));
 
 			mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
+					.andExpect(status().isNotFound());
+			mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file")
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, exportAccessToken))
 					.andExpect(status().isConflict())
 					.andExpect(jsonPath("$.title").value("Export not ready"));
 
@@ -119,11 +129,12 @@ class ExportJobKafkaTest {
 									+ "\",\"status\":\"SUCCEEDED\",\"contentType\":\"image/png\",\"fileName\":\"white-ascii.png\",\"problem\":null}")
 					.get();
 
-			MvcResult done = pollExportUntilTerminal(exportJobId);
+			MvcResult done = pollExportUntilTerminal(exportJobId, exportAccessToken);
 			assertEquals("SUCCEEDED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
 
 			MvcResult file = mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file")
-							.header("Accept-Language", "en"))
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, exportAccessToken))
 					.andExpect(status().isOk())
 					.andExpect(content().contentType("image/png"))
 					.andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"white-ascii.png\""))
@@ -140,7 +151,8 @@ class ExportJobKafkaTest {
 			MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
 							.contentType(MediaType.APPLICATION_JSON)
 							.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
-							.header("Accept-Language", "en"))
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, convertAccessToken))
 					.andExpect(status().isAccepted())
 					.andReturn();
 			String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
@@ -157,10 +169,12 @@ class ExportJobKafkaTest {
 		MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
-						.header("Accept-Language", "en"))
+						.header("Accept-Language", "en")
+						.header(JobAccessTokens.HEADER, convertAccessToken))
 				.andExpect(status().isAccepted())
 				.andReturn();
 		String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
+		String exportAccessToken = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("accessToken");
 
 		kafkaTemplate.send(
 						"ascii.export.results",
@@ -170,12 +184,14 @@ class ExportJobKafkaTest {
 								+ "\"problem\":{\"title\":\"Export failed\",\"detail\":\"The ASCII sheet could not be exported. Try again.\",\"status\":500}}")
 				.get();
 
-		MvcResult done = pollExportUntilTerminal(exportJobId);
+		MvcResult done = pollExportUntilTerminal(exportJobId, exportAccessToken);
 		assertEquals("FAILED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
 		jsonPath("$.problem.status").value(500).match(done);
 		jsonPath("$.problem.title").value("Export failed").match(done);
 
-		mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
+		mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file")
+						.header("Accept-Language", "en")
+						.header(JobAccessTokens.HEADER, exportAccessToken))
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.title").value("Export failed"));
 	}
@@ -193,10 +209,13 @@ class ExportJobKafkaTest {
 				.andExpect(status().isAccepted())
 				.andReturn();
 		String jobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("jobId");
+		convertAccessToken = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("accessToken");
 		Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
 		MvcResult last = null;
 		while (Instant.now().isBefore(deadline)) {
-			last = mockMvc.perform(get("/api/convert/jobs/" + jobId).header("Accept-Language", "en"))
+			last = mockMvc.perform(get("/api/convert/jobs/" + jobId)
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, convertAccessToken))
 					.andExpect(status().isOk())
 					.andReturn();
 			String jobStatus = (String) JSON.parseMap(last.getResponse().getContentAsString()).get("status");
@@ -210,11 +229,13 @@ class ExportJobKafkaTest {
 		return jobId;
 	}
 
-	private MvcResult pollExportUntilTerminal(String exportJobId) throws Exception {
+	private MvcResult pollExportUntilTerminal(String exportJobId, String accessToken) throws Exception {
 		Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
 		MvcResult last = null;
 		while (Instant.now().isBefore(deadline)) {
-			last = mockMvc.perform(get("/api/export/jobs/" + exportJobId).header("Accept-Language", "en"))
+			last = mockMvc.perform(get("/api/export/jobs/" + exportJobId)
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, accessToken))
 					.andExpect(status().isOk())
 					.andReturn();
 			String jobStatus = (String) JSON.parseMap(last.getResponse().getContentAsString()).get("status");
@@ -262,7 +283,8 @@ class ExportJobKafkaTest {
 				String path = exchange.getRequestURI().getPath();
 				String prefix = "/internal/exports/";
 				String suffix = "/file";
-				if (!path.startsWith(prefix) || !path.endsWith(suffix)) {
+				if (!path.startsWith(prefix) || !path.endsWith(suffix)
+						|| exchange.getRequestHeaders().getFirst(JobAccessTokens.HEADER) == null) {
 					exchange.sendResponseHeaders(404, -1);
 					exchange.close();
 					return;

@@ -46,6 +46,8 @@ class ExportStoreFullApiTest {
 	@Autowired
 	private ExportJobStore exportJobStore;
 
+	private String convertAccessToken;
+
 	@Test
 	void exportStoreFullReturnsConflict() throws Exception {
 		String convertJobId = succeededConvertJob();
@@ -55,7 +57,8 @@ class ExportStoreFullApiTest {
 				MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
 								.contentType(MediaType.APPLICATION_JSON)
 								.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
-								.header("Accept-Language", "en"))
+								.header("Accept-Language", "en")
+								.header(JobAccessTokens.HEADER, convertAccessToken))
 						.andExpect(status().isAccepted())
 						.andReturn();
 				exportJobIds.add((String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId"));
@@ -63,7 +66,8 @@ class ExportStoreFullApiTest {
 			mockMvc.perform(post("/api/export/jobs")
 							.contentType(MediaType.APPLICATION_JSON)
 							.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
-							.header("Accept-Language", "en"))
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, convertAccessToken))
 					.andExpect(status().isConflict())
 					.andExpect(jsonPath("$.status").value(409))
 					.andExpect(jsonPath("$.title").value("Store full"));
@@ -78,11 +82,15 @@ class ExportStoreFullApiTest {
 		MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
-						.header("Accept-Language", "en"))
+						.header("Accept-Language", "en")
+						.header(JobAccessTokens.HEADER, convertAccessToken))
 				.andExpect(status().isAccepted())
 				.andReturn();
 		String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
-		mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
+		String exportAccessToken = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("accessToken");
+		mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file")
+						.header("Accept-Language", "en")
+						.header(JobAccessTokens.HEADER, exportAccessToken))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.title").value("Export not ready"));
 	}
@@ -96,10 +104,13 @@ class ExportStoreFullApiTest {
 				.andExpect(status().isAccepted())
 				.andReturn();
 		String jobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("jobId");
+		convertAccessToken = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("accessToken");
 		Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
 		MvcResult last = null;
 		while (Instant.now().isBefore(deadline)) {
-			last = mockMvc.perform(get("/api/convert/jobs/" + jobId).header("Accept-Language", "en"))
+			last = mockMvc.perform(get("/api/convert/jobs/" + jobId)
+							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, convertAccessToken))
 					.andExpect(status().isOk())
 					.andReturn();
 			String jobStatus = (String) JSON.parseMap(last.getResponse().getContentAsString()).get("status");

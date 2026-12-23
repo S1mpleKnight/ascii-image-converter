@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.WebRequest;
 
@@ -22,21 +23,29 @@ public class ExportJobController {
 	}
 
 	@PostMapping(path = "/api/export/jobs", consumes = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<ExportJobAccepted> submit(@RequestBody ExportJobSubmitRequest request) {
-		ExportJobAccepted accepted = exportJobService.submit(request);
+	public ResponseEntity<ExportJobAccepted> submit(
+			@RequestBody ExportJobSubmitRequest request,
+			@RequestHeader(name = JobAccessTokens.HEADER, required = false) String accessToken) {
+		ExportJobAccepted accepted = exportJobService.submit(request, accessToken);
 		return ResponseEntity.accepted()
 				.location(URI.create("/api/export/jobs/" + accepted.exportJobId()))
 				.body(accepted);
 	}
 
 	@GetMapping("/api/export/jobs/{exportJobId}")
-	public ExportJobView status(@PathVariable String exportJobId, WebRequest request) {
-		return exportJobService.view(exportJobId, request.getLocale());
+	public ExportJobView status(
+			@PathVariable String exportJobId,
+			@RequestHeader(name = JobAccessTokens.HEADER, required = false) String accessToken,
+			WebRequest request) {
+		return exportJobService.view(exportJobId, accessToken, request.getLocale());
 	}
 
 	@GetMapping("/api/export/jobs/{exportJobId}/file")
-	public ResponseEntity<byte[]> file(@PathVariable String exportJobId, WebRequest request) {
-		ExportJobFile file = exportJobService.file(exportJobId, request.getLocale());
+	public ResponseEntity<byte[]> file(
+			@PathVariable String exportJobId,
+			@RequestHeader(name = JobAccessTokens.HEADER, required = false) String accessToken,
+			WebRequest request) {
+		ExportJobFile file = exportJobService.file(exportJobId, accessToken, request.getLocale());
 		ContentDisposition disposition = ContentDisposition.attachment()
 				.filename(file.fileName())
 				.build();

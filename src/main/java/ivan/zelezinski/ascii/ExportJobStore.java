@@ -21,7 +21,7 @@ public class ExportJobStore {
 			throw new ConvertStoreFullException();
 		}
 		String id = UUID.randomUUID().toString();
-		ExportJob job = new ExportJob(id, format, Instant.now());
+		ExportJob job = new ExportJob(id, JobAccessTokens.create(), format, Instant.now());
 		jobs.put(id, job);
 		return job;
 	}

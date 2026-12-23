@@ -6,6 +6,7 @@ import java.util.Optional;
 final class ExportJob {
 
 	private final String id;
+	private final String accessToken;
 	private final Instant createdAt;
 	private final String format;
 	private ConvertJobStatus status;
@@ -15,8 +16,9 @@ final class ExportJob {
 	private int failureStatus;
 	private ConvertJobProblem remoteProblem;
 
-	ExportJob(String id, String format, Instant createdAt) {
+	ExportJob(String id, String accessToken, String format, Instant createdAt) {
 		this.id = id;
+		this.accessToken = accessToken;
 		this.format = format;
 		this.createdAt = createdAt;
 		this.status = ConvertJobStatus.QUEUED;
@@ -24,6 +26,10 @@ final class ExportJob {
 
 	String id() {
 		return id;
+	}
+
+	String accessToken() {
+		return accessToken;
 	}
 
 	Instant createdAt() {

@@ -21,10 +21,11 @@ public class FileManagementClient {
 				.build();
 	}
 
-	public byte[] fetch(String exportJobId) {
+	public byte[] fetch(String exportJobId, String accessToken) {
 		try {
 			byte[] bytes = restClient.get()
 					.uri("/internal/exports/{exportJobId}/file", exportJobId)
+					.header(JobAccessTokens.HEADER, accessToken)
 					.retrieve()
 					.body(byte[].class);
 			if (bytes == null || bytes.length == 0) {
