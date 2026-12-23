@@ -18,7 +18,7 @@ Spring Boot описывает servlet-приложение так: `@RestContro
 Рядом стоят:
 
 - `POST /api/convert/jobs` и `GET /api/convert/jobs/{jobId}`;
-- `POST /api/export` с необязательным `format`.
+- `POST /api/export/jobs`, `GET /api/export/jobs/{exportJobId}` и `GET /api/export/jobs/{exportJobId}/file`.
 
 Синхронный `POST /api/convert` остаётся для старых клиентов.
 

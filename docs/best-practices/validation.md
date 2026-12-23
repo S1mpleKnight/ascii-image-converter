@@ -25,7 +25,7 @@
 
 ## Как это стыкуется с текущим API
 
-`POST /api/convert`, `POST /api/convert/jobs` и `POST /api/export` принимают multipart-поля и проверяют диапазоны в `ConvertRequestParser`, затем бросают доменные исключения. Сообщения для клиента лежат в `messages.properties` и `messages_ru.properties`.
+`POST /api/convert` и `POST /api/convert/jobs` принимают multipart-поля и проверяют диапазоны в `ConvertRequestParser`, затем бросают доменные исключения. `POST /api/export/jobs` проверяет `format` через `ExportFormat.parse`. Сообщения для клиента лежат в `messages.properties` и `messages_ru.properties`.
 
 Если проверку переносят на Bean Validation, оба типа MVC-исключений валидации нужно отдавать как Problem Details и не раскрывать внутренности реализации. См. [problem-details.md](problem-details.md).
 

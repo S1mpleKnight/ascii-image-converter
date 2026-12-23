@@ -25,8 +25,13 @@ public class KafkaConvertJobQueue implements ConvertJobQueue {
 		try {
 			kafkaTemplate.send(topic, jobId, jobId).get(5, TimeUnit.SECONDS);
 		} catch (Exception ex) {
-			throw new ConvertQueueFullException();
+			throw new ConvertQueueUnavailableException();
 		}
+	}
+
+	@Override
+	public boolean hasCapacity() {
+		return true;
 	}
 
 }

@@ -9,14 +9,21 @@ import org.springframework.stereotype.Component;
 public class KafkaConvertJobListener {
 
 	private final ConvertJobService convertJobService;
+	private final ConvertWorkLimiter limiter;
 
-	public KafkaConvertJobListener(ConvertJobService convertJobService) {
+	public KafkaConvertJobListener(ConvertJobService convertJobService, ConvertWorkLimiter limiter) {
 		this.convertJobService = convertJobService;
+		this.limiter = limiter;
 	}
 
 	@KafkaListener(topics = "${ascii.convert.topic}")
 	public void onJob(String jobId) {
-		convertJobService.process(jobId);
+		limiter.acquire();
+		try {
+			convertJobService.process(jobId);
+		} finally {
+			limiter.release();
+		}
 	}
 
 }

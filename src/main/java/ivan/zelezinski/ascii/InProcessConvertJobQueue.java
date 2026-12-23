@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "ascii.convert.queue", havingValue = "in-process", matchIfMissing = true)
 public class InProcessConvertJobQueue implements ConvertJobQueue {
 
-	private static final int CAPACITY = 32;
+	static final int CAPACITY = 16;
 
 	private final BlockingQueue<String> queue = new LinkedBlockingQueue<>(CAPACITY);
 
@@ -19,6 +19,11 @@ public class InProcessConvertJobQueue implements ConvertJobQueue {
 		if (!queue.offer(jobId)) {
 			throw new ConvertQueueFullException();
 		}
+	}
+
+	@Override
+	public boolean hasCapacity() {
+		return queue.remainingCapacity() > 0;
 	}
 
 	String take() throws InterruptedException {

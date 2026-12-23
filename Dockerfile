@@ -6,10 +6,7 @@ COPY src src
 RUN chmod +x gradlew && ./gradlew bootJar --no-daemon
 
 FROM eclipse-temurin:25-jre
-RUN apt-get update \
-	&& apt-get install -y --no-install-recommends ffmpeg \
-	&& rm -rf /var/lib/apt/lists/* \
-	&& groupadd --system --gid 10001 app \
+RUN groupadd --system --gid 10001 app \
 	&& useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=build --chown=app:app /workspace/build/libs/*.jar app.jar

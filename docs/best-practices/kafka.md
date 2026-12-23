@@ -2,7 +2,7 @@
 
 Дата проверки: 22 декабря 2026.
 
-Стек этого репозитория: Spring Boot 4.2.1, `spring-boot-starter-kafka`, тема `ascii.convert.jobs`.
+Стек этого репозитория: Spring Boot 4.2.1, `spring-boot-starter-kafka`, темы `ascii.convert.jobs`, `ascii.export.jobs` и `ascii.export.results`.
 
 ## Официальные практики, которые относятся к этому сервису
 
@@ -21,11 +21,11 @@
 
 ## Как это стыкуется с текущим API
 
-По умолчанию `ascii.convert.queue=in-process`: очередь живёт в процессе, Kafka listener не стартует. Так работают `bootRun` и обычные тесты.
+По умолчанию `ascii.convert.queue=in-process`: очередь конвертации живёт в процессе, Kafka listener не стартует. Так работают `bootRun` и обычные тесты. Выгрузка изображения в этом режиме недоступна.
 
-Профиль `kafka` ставит `ascii.convert.queue=kafka` и включает listener. Compose поднимает брокер и API с этим профилем.
+Профиль `kafka` ставит `ascii.convert.queue=kafka` и включает listener. `spring.kafka.listener.concurrency=1`, темы создаются с одной партицией. Compose поднимает брокер, `file-management` и API с этим профилем. Конвертер публикует JSON задачи выгрузки в `ascii.export.jobs` и читает JSON результата из `ascii.export.results`. Байты картинки в Kafka не кладутся: страница забирает файл у конвертера, конвертер читает его у file-management по HTTP.
 
-Тест `ConvertJobKafkaTest` поднимает Embedded Kafka из `spring-boot-starter-kafka-test`. Отдельный кластер для тестов не нужен.
+Тесты `ConvertJobKafkaTest` и `ExportJobKafkaTest` поднимают Embedded Kafka из `spring-boot-starter-kafka-test`. Отдельный кластер для тестов не нужен.
 
 Состояние задачи хранится в памяти одного процесса. Несколько экземпляров API за балансировщиком этот срез ещё не делят.
 

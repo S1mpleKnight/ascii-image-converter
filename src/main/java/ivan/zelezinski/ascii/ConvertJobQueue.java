@@ -4,4 +4,6 @@ public interface ConvertJobQueue {
 
 	void enqueue(String jobId);
 
+	boolean hasCapacity();
+
 }

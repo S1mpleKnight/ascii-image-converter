@@ -4,23 +4,19 @@ import java.util.Locale;
 import java.util.Optional;
 
 public enum ExportFormat {
-	JPEG("jpeg", "jpg", "image/jpeg", "jpeg"),
-	PNG("png", "png", "image/png", "png"),
-	GIF("gif", "gif", "image/gif", "gif"),
-	BMP("bmp", "bmp", "image/bmp", "bmp"),
-	TIFF("tiff", "tiff", "image/tiff", "tiff"),
-	WEBP("webp", "webp", "image/webp", "webp");
+	JPEG("jpeg", "jpg"),
+	PNG("png", "png"),
+	GIF("gif", "gif"),
+	BMP("bmp", "bmp"),
+	TIFF("tiff", "tiff"),
+	WEBP("webp", "webp");
 
 	private final String parameter;
 	private final String extension;
-	private final String mediaType;
-	private final String imageIoName;
 
-	ExportFormat(String parameter, String extension, String mediaType, String imageIoName) {
+	ExportFormat(String parameter, String extension) {
 		this.parameter = parameter;
 		this.extension = extension;
-		this.mediaType = mediaType;
-		this.imageIoName = imageIoName;
 	}
 
 	public String parameter() {
@@ -29,14 +25,6 @@ public enum ExportFormat {
 
 	public String extension() {
 		return extension;
-	}
-
-	public String mediaType() {
-		return mediaType;
-	}
-
-	public String imageIoName() {
-		return imageIoName;
 	}
 
 	public static ExportFormat parse(String value) {
@@ -53,10 +41,6 @@ public enum ExportFormat {
 			}
 		}
 		throw new InvalidConvertRequestException("invalid-format");
-	}
-
-	public static ExportFormat fromUpload(byte[] bytes) {
-		return ImageFormat.detect(bytes).orElse(PNG);
 	}
 
 }

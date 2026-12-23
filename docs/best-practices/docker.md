@@ -23,12 +23,11 @@
 - финальная стадия на `eclipse-temurin:25-jre` копирует jar;
 - процесс работает от пользователя `app` с uid/gid 10001;
 - порт 8080;
-- в образ ставится `ffmpeg`;
 - JVM стартует с `--enable-native-access=ALL-UNNAMED`, домашний каталог `/app` доступен пользователю `app` на запись, чтобы libheif-ffm мог извлечь native в `/app/.cache`.
 
-`compose.yaml` публикует API на `127.0.0.1:8080` и поднимает один брокер Kafka `apache/kafka:4.4.0` на `127.0.0.1:9092`. API в compose работает с профилем `kafka`. Этот файл остаётся локальным стеком: `docker compose up --build`.
+`compose.yaml` публикует API на `127.0.0.1:8080` и поднимает один брокер Kafka `apache/kafka:4.4.0` на `127.0.0.1:9092`. Рядом собирается `file-management` из соседнего `file-management-service` на внутреннем порту 8081, без публикации на хост. API в compose работает с профилем `kafka` и ходит в file-management по `http://file-management:8081`. Этот файл остаётся локальным стеком: `docker compose up --build`.
 
-`compose.home.yaml` — overlay для домашнего сервера. Он снимает публикацию портов API и Kafka через `!reset []`, добавляет сервис `web` из соседнего `ascii-converter-front` и публикует только `${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}`. Браузер открывает одну точку входа; nginx отдаёт статику и проксирует `/api` на API. Команда: `docker compose -f compose.yaml -f compose.home.yaml up --build -d`. Нужен Docker Compose v2 с поддержкой `!reset`.
+`compose.home.yaml` — overlay для домашнего сервера. Он снимает публикацию портов API и Kafka через `!reset []`, не публикует порты file-management, добавляет сервис `web` из соседнего `ascii-converter-front` и публикует только `${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}`. Браузер открывает одну точку входа; nginx отдаёт статику и проксирует `/api` на API. Команда: `docker compose -f compose.yaml -f compose.home.yaml up --build -d`. Нужен Docker Compose v2 с поддержкой `!reset`.
 
 `.dockerignore` исключает `.git`, `.gradle`, `build`, файлы IDE и `HELP.md`.
 

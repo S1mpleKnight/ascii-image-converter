@@ -43,7 +43,8 @@ public class ConvertRequestParser {
 			if (!ImageFormat.isSvg(bytes) && !ImageFormat.isSupported(bytes)) {
 				throw new UnsupportedImageException("unsupported-image");
 			}
-			return new ConvertJobRequest(bytes, resolvedWidth, requestedHeight, parsedBackground, options);
+			String fileName = Optional.ofNullable(file.getOriginalFilename()).orElse("");
+			return new ConvertJobRequest(bytes, resolvedWidth, requestedHeight, parsedBackground, options, fileName);
 		} catch (IOException ex) {
 			throw new UnreadableImageException(ex);
 		}

@@ -11,11 +11,11 @@ import org.springframework.web.multipart.MultipartFile;
 public class ConvertController {
 
 	private final ConvertRequestParser parser;
-	private final ConvertPipeline pipeline;
+	private final ConvertJobService convertJobService;
 
-	public ConvertController(ConvertRequestParser parser, ConvertPipeline pipeline) {
+	public ConvertController(ConvertRequestParser parser, ConvertJobService convertJobService) {
 		this.parser = parser;
-		this.pipeline = pipeline;
+		this.convertJobService = convertJobService;
 	}
 
 	@PostMapping(path = "/api/convert", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -27,7 +27,7 @@ public class ConvertController {
 			@RequestParam(name = "ramp", required = false) String ramp,
 			@RequestParam(name = "algorithm", required = false) String algorithm) {
 		try {
-			return pipeline.convert(parser.parse(file, width, height, background, ramp, algorithm));
+			return convertJobService.convertNow(parser.parse(file, width, height, background, ramp, algorithm));
 		} catch (IOException ex) {
 			throw new UnreadableImageException(ex);
 		}

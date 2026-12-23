@@ -6,7 +6,7 @@ import java.util.Optional;
 final class ConvertJob {
 
 	private final String id;
-	private final ConvertJobRequest request;
+	private ConvertJobRequest request;
 	private final Instant createdAt;
 	private ConvertJobStatus status;
 	private ConvertResponse result;
@@ -24,8 +24,22 @@ final class ConvertJob {
 		return id;
 	}
 
-	ConvertJobRequest request() {
+	synchronized ConvertJobRequest request() {
 		return request;
+	}
+
+	synchronized void releaseUpload() {
+		ConvertJobRequest current = request;
+		if (current.bytes().length == 0) {
+			return;
+		}
+		request = new ConvertJobRequest(
+				new byte[0],
+				current.width(),
+				current.height(),
+				current.background(),
+				current.options(),
+				current.fileName());
 	}
 
 	Instant createdAt() {
@@ -57,6 +71,26 @@ final class ConvertJob {
 
 	synchronized Optional<ConvertResponse> result() {
 		return Optional.ofNullable(result);
+	}
+
+	synchronized Optional<ConvertExportSource> exportSource() {
+		if (status != ConvertJobStatus.SUCCEEDED) {
+			return Optional.empty();
+		}
+		ConvertResponse sheet = result;
+		if (sheet == null) {
+			return Optional.empty();
+		}
+		String algorithm = request.options().algorithm() == Algorithm.BRAILLE ? "braille" : "brightness";
+		String background = request.background() == Background.LIGHT ? "light" : "dark";
+		String fileName = Optional.ofNullable(request.fileName()).orElse("");
+		return Optional.of(new ConvertExportSource(
+				sheet.ascii(),
+				sheet.width(),
+				sheet.height(),
+				background,
+				algorithm,
+				fileName));
 	}
 
 	synchronized Optional<String> failureCode() {

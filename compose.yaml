@@ -24,6 +24,16 @@ services:
       timeout: 10s
       retries: 12
 
+  file-management:
+    build: ../file-management-service
+    expose:
+      - "8081"
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    depends_on:
+      kafka:
+        condition: service_healthy
+
   api:
     build: .
     ports:
@@ -31,6 +41,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: kafka
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      FILE_MANAGEMENT_BASE_URL: http://file-management:8081
     depends_on:
       kafka:
         condition: service_healthy
+      file-management:
+        condition: service_started

@@ -51,11 +51,6 @@ public class ConvertExceptionHandler extends ResponseEntityExceptionHandler {
 		return problem(HttpStatus.CONTENT_TOO_LARGE, "file-too-large", request);
 	}
 
-	@ExceptionHandler(WebpEncodeException.class)
-	public ProblemDetail handleWebpEncode(WebpEncodeException ex, WebRequest request) {
-		return problem(HttpStatus.SERVICE_UNAVAILABLE, "webp-encode-failed", request);
-	}
-
 	@ExceptionHandler(ConvertJobNotFoundException.class)
 	public ProblemDetail handleConvertJobNotFound(ConvertJobNotFoundException ex, WebRequest request) {
 		return problem(HttpStatus.NOT_FOUND, "job-not-found", request);
@@ -63,7 +58,54 @@ public class ConvertExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(ConvertQueueFullException.class)
 	public ProblemDetail handleConvertQueueFull(ConvertQueueFullException ex, WebRequest request) {
-		return problem(HttpStatus.SERVICE_UNAVAILABLE, "queue-full", request);
+		return problem(HttpStatus.CONFLICT, "queue-full", request);
+	}
+
+	@ExceptionHandler(ConvertStoreFullException.class)
+	public ProblemDetail handleConvertStoreFull(ConvertStoreFullException ex, WebRequest request) {
+		return problem(HttpStatus.CONFLICT, "store-full", request);
+	}
+
+	@ExceptionHandler(ConvertQueueUnavailableException.class)
+	public ProblemDetail handleConvertQueueUnavailable(ConvertQueueUnavailableException ex, WebRequest request) {
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, "queue-unavailable", request);
+	}
+
+	@ExceptionHandler(ExportJobNotFoundException.class)
+	public ProblemDetail handleExportJobNotFound(ExportJobNotFoundException ex, WebRequest request) {
+		return problem(HttpStatus.NOT_FOUND, "export-job-not-found", request);
+	}
+
+	@ExceptionHandler(ConvertJobNotReadyException.class)
+	public ProblemDetail handleConvertJobNotReady(ConvertJobNotReadyException ex, WebRequest request) {
+		return problem(HttpStatus.CONFLICT, "convert-job-not-ready", request);
+	}
+
+	@ExceptionHandler(ExportUnavailableException.class)
+	public ProblemDetail handleExportUnavailable(ExportUnavailableException ex, WebRequest request) {
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, "export-unavailable", request);
+	}
+
+	@ExceptionHandler(ExportNotReadyException.class)
+	public ProblemDetail handleExportNotReady(ExportNotReadyException ex, WebRequest request) {
+		return problem(HttpStatus.CONFLICT, "export-not-ready", request);
+	}
+
+	@ExceptionHandler(ExportFileUnavailableException.class)
+	public ProblemDetail handleExportFileUnavailable(ExportFileUnavailableException ex, WebRequest request) {
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, "export-file-unavailable", request);
+	}
+
+	@ExceptionHandler(ExportFailedException.class)
+	public ProblemDetail handleExportFailed(ExportFailedException ex, WebRequest request) {
+		ConvertJobProblem remote = ex.getProblem();
+		if (remote == null) {
+			return problem(HttpStatus.INTERNAL_SERVER_ERROR, "export-failed", request);
+		}
+		ProblemDetail problem = ProblemDetail.forStatus(remote.status());
+		problem.setTitle(remote.title());
+		problem.setDetail(remote.detail());
+		return problem;
 	}
 
 	@Override

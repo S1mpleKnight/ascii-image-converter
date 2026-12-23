@@ -1,11 +1,14 @@
 # Home-server overlay for compose.yaml.
-# Run from this repository, with ascii-converter-front cloned as a sibling:
+# Run from this repository, with ascii-converter-front and file-management-service cloned as siblings:
 #   docker compose -f compose.yaml -f compose.home.yaml up --build -d
 name: ascii-converter
 
 services:
   kafka:
     ports: !reset []
+    restart: unless-stopped
+
+  file-management:
     restart: unless-stopped
 
   api:

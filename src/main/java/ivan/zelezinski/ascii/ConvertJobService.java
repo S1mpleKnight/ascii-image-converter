@@ -12,28 +12,47 @@ public class ConvertJobService {
 	private final ConvertJobStore store;
 	private final ConvertJobQueue queue;
 	private final ConvertPipeline pipeline;
+	private final ConvertAdmission admission;
+	private final ConvertWorkLimiter limiter;
 	private final MessageSource messageSource;
 
 	public ConvertJobService(
 			ConvertJobStore store,
 			ConvertJobQueue queue,
 			ConvertPipeline pipeline,
+			ConvertAdmission admission,
+			ConvertWorkLimiter limiter,
 			MessageSource messageSource) {
 		this.store = store;
 		this.queue = queue;
 		this.pipeline = pipeline;
+		this.admission = admission;
+		this.limiter = limiter;
 		this.messageSource = messageSource;
 	}
 
 	public ConvertJobAccepted submit(ConvertJobRequest request) {
+		admission.rejectIfCannotQueueConvert();
 		ConvertJob job = store.create(request);
 		try {
 			queue.enqueue(job.id());
 		} catch (RuntimeException ex) {
-			job.fail("queue-full", HttpStatus.SERVICE_UNAVAILABLE.value());
+			store.remove(job.id());
 			throw ex;
 		}
 		return new ConvertJobAccepted(job.id(), ConvertJobStatus.QUEUED);
+	}
+
+	public ConvertResponse convertNow(ConvertJobRequest request) throws IOException {
+		admission.rejectIfCannotStartSyncConvert();
+		if (!limiter.tryAcquire()) {
+			throw new ConvertQueueFullException();
+		}
+		try {
+			return pipeline.convert(request);
+		} finally {
+			limiter.release();
+		}
 	}
 
 	public ConvertJobView view(String jobId, Locale locale) {
@@ -71,6 +90,8 @@ public class ConvertJobService {
 			job.fail(ex.getCode(), HttpStatus.BAD_REQUEST.value());
 		} catch (RuntimeException ex) {
 			job.fail("convert-failed", HttpStatus.INTERNAL_SERVER_ERROR.value());
+		} finally {
+			job.releaseUpload();
 		}
 	}
 

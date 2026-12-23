@@ -31,7 +31,6 @@ dependencies {
 	implementation("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
 	implementation("com.twelvemonkeys.contrib:contrib:3.15.3")
 	implementation("com.twelvemonkeys.servlet:servlet:3.15.3:jakarta")
-	implementation("com.soberlemur:sober-imageio-webp:1.0.0")
 	implementation("io.github.ghosthack:libheif-ffm:1.23.1-0.1.0")
 	runtimeOnly("io.github.ghosthack:libheif-ffm-natives:1.23.1-0.1.0:windows-x64")
 	runtimeOnly("io.github.ghosthack:libheif-ffm-natives:1.23.1-0.1.0:linux-x64")
