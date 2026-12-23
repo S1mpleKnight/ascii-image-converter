@@ -18,7 +18,7 @@ $env:FILE_MANAGEMENT_INTERNAL_TOKEN = "replace-with-a-long-random-secret"
 docker compose up --build
 ```
 
-The API listens at `http://localhost:8080`. Compose also starts Kafka and `file-management` (internal port 8081) and runs the API with the `kafka` profile. The converter sends `X-Internal-Token` when it reads `GET /internal/exports/{exportJobId}/file`.
+The API listens at `http://localhost:8080`. Compose also starts Kafka on the Compose network (not published to the host) and `file-management` (internal port 8081) and runs the API with the `kafka` profile. The converter sends `X-Internal-Token` when it reads `GET /internal/exports/{exportJobId}/file`.
 
 A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun`. That needs JDK 25 and binds the API to `127.0.0.1:8080`. `bootRun` already passes `--enable-native-access=ALL-UNNAMED` for HEIC/AVIF. Without the `kafka` profile the convert job queue stays in process, and image export is unavailable. Image export with a local `file-management-service` also needs the same `FILE_MANAGEMENT_INTERNAL_TOKEN` on both processes.
 

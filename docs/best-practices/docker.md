@@ -25,9 +25,11 @@
 - порт 8080;
 - JVM стартует с `--enable-native-access=ALL-UNNAMED`, домашний каталог `/app` доступен пользователю `app` на запись, чтобы libheif-ffm мог извлечь native в `/app/.cache`.
 
-`compose.yaml` публикует API на `127.0.0.1:8080` и поднимает один брокер Kafka `apache/kafka:4.4.0` на `127.0.0.1:9092`. Рядом собирается `file-management` из соседнего `file-management-service` на внутреннем порту 8081, без публикации на хост. API в compose работает с профилем `kafka` и ходит в file-management по `http://file-management:8081`. Оба сервиса получают `ASCII_EXPORT_HMAC_SECRET` и `FILE_MANAGEMENT_INTERNAL_TOKEN` из окружения; конвертер передаёт внутренний токен в заголовке `X-Internal-Token`. Значения в репозиторий не кладут. Этот файл остаётся локальным стеком: `docker compose up --build`.
+Документация Docker: публиковать порт контейнера небезопасно по умолчанию, потому что без адреса хоста порт открывается на всех интерфейсах. Порт, который нужен только соседним контейнерам, на хост не публикуют: сервисы ходят друг к другу по имени в сети Compose. Если порт всё же нужен процессу на этой машине, его привязывают к `127.0.0.1`.
 
-`compose.home.yaml` — overlay для домашнего сервера. Он снимает публикацию портов API и Kafka через `!reset []`, не публикует порты file-management, добавляет сервис `web` из соседнего `ascii-converter-front` и публикует только `${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}`. Overlay также задаёт API `ASCII_CORS_TRUST_FORWARDED_HEADERS=true`, чтобы CORS учитывал `X-Forwarded-Host` и `X-Forwarded-Proto` от nginx. Браузер открывает одну точку входа; nginx отдаёт статику и проксирует `/api` на API. Команда: `docker compose -f compose.yaml -f compose.home.yaml up --build -d`. Нужен Docker Compose v2 с поддержкой `!reset`.
+`compose.yaml` публикует только API на `127.0.0.1:8080`, чтобы локальный Vite проксировал `/api` на этот адрес. Один брокер Kafka `apache/kafka:4.4.0` слушает `kafka:19092` внутри сети Compose и на хост не публикуется. Рядом собирается `file-management` из соседнего `file-management-service` на внутреннем порту 8081, без публикации на хост. API в compose работает с профилем `kafka` и ходит в file-management по `http://file-management:8081`. Оба сервиса получают `ASCII_EXPORT_HMAC_SECRET` и `FILE_MANAGEMENT_INTERNAL_TOKEN` из окружения; конвертер передаёт внутренний токен в заголовке `X-Internal-Token`. Значения в репозиторий не кладут. Этот файл остаётся локальным стеком: `docker compose up --build`. Привязка API к localhost оставляет порт доступным процессам на той же машине; на общем хосте поднимайте домашний overlay, где API тоже не публикуется.
+
+`compose.home.yaml` — overlay для домашнего сервера. Он снимает публикацию порта API через `!reset []`, не публикует порты Kafka и file-management, добавляет сервис `web` из соседнего `ascii-converter-front` и публикует только `${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}`. Overlay также задаёт API `ASCII_CORS_TRUST_FORWARDED_HEADERS=true`, чтобы CORS учитывал `X-Forwarded-Host` и `X-Forwarded-Proto` от nginx. Браузер открывает одну точку входа; nginx отдаёт статику и проксирует `/api` на API. Команда: `docker compose -f compose.yaml -f compose.home.yaml up --build -d`. Нужен Docker Compose v2 с поддержкой `!reset`.
 
 `.dockerignore` исключает `.git`, `.gradle`, `build`, файлы IDE и `HELP.md`.
 
@@ -37,4 +39,6 @@
 
 - Building best practices: https://docs.docker.com/build/building/best-practices/
 - Multi-stage builds: https://docs.docker.com/build/building/multi-stage/
+- Port publishing and mapping: https://docs.docker.com/engine/network/port-publishing/
+- Networking in Compose: https://docs.docker.com/compose/how-tos/networking/
 - Merge Compose files, `!reset`: https://docs.docker.com/reference/compose-file/merge/
