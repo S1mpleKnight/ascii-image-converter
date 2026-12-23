@@ -190,6 +190,132 @@ class ExportJobKafkaTest {
 				.andExpect(jsonPath("$.title").value("Export failed"));
 	}
 
+	@Test
+	void forgedFailedResultDoesNotFlipSucceededExport() throws Exception {
+		String convertJobId = succeededConvertJob("white.jpg", "dark", null);
+		try (Consumer<String, String> consumer = jobsConsumer()) {
+			embeddedKafka.consumeFromAnEmbeddedTopic(consumer, "ascii.export.jobs");
+			MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
+							.header("Accept-Language", "en"))
+					.andExpect(status().isAccepted())
+					.andReturn();
+			String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
+			awaitJob(consumer, exportJobId);
+
+			FILES.put(exportJobId, PNG_BYTES);
+			kafkaTemplate.send(
+							"ascii.export.results",
+							exportJobId,
+							"{\"exportJobId\":\"" + exportJobId
+									+ "\",\"status\":\"SUCCEEDED\",\"contentType\":\"image/png\",\"fileName\":\"white-ascii.png\",\"problem\":null}")
+					.get();
+			MvcResult done = pollExportUntilTerminal(exportJobId);
+			assertEquals("SUCCEEDED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
+
+			kafkaTemplate.send(
+							"ascii.export.results",
+							exportJobId,
+							"{\"exportJobId\":\"" + exportJobId
+									+ "\",\"status\":\"FAILED\",\"contentType\":null,\"fileName\":\"white-ascii.png\","
+									+ "\"problem\":{\"title\":\"Export failed\",\"detail\":\"forged\",\"status\":500}}")
+					.get();
+			Thread.sleep(500);
+
+			mockMvc.perform(get("/api/export/jobs/" + exportJobId).header("Accept-Language", "en"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.status").value("SUCCEEDED"));
+			mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
+					.andExpect(status().isOk())
+					.andExpect(content().contentType("image/png"));
+		}
+	}
+
+	@Test
+	void unknownExportResultLeavesLiveJobUnchanged() throws Exception {
+		String convertJobId = succeededConvertJob("white.jpg", "dark", null);
+		MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isAccepted())
+				.andReturn();
+		String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
+
+		kafkaTemplate.send(
+						"ascii.export.results",
+						"missing-export",
+						"{\"exportJobId\":\"missing-export\",\"status\":\"SUCCEEDED\",\"contentType\":\"image/png\","
+								+ "\"fileName\":\"stolen.png\",\"problem\":null}")
+				.get();
+		Thread.sleep(500);
+
+		mockMvc.perform(get("/api/export/jobs/" + exportJobId).header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("RUNNING"));
+		mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.title").value("Export not ready"));
+	}
+
+	@Test
+	void failedExportDownloadIgnoresUnknownProblemStatus() throws Exception {
+		String convertJobId = succeededConvertJob("white.jpg", "dark", null);
+		MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isAccepted())
+				.andReturn();
+		String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
+
+		kafkaTemplate.send(
+						"ascii.export.results",
+						exportJobId,
+						"{\"exportJobId\":\"" + exportJobId
+								+ "\",\"status\":\"FAILED\",\"contentType\":null,\"fileName\":\"white-ascii.png\","
+								+ "\"problem\":{\"title\":\"Export failed\",\"detail\":\"The ASCII sheet could not be exported. Try again.\",\"status\":200}}")
+				.get();
+
+		MvcResult done = pollExportUntilTerminal(exportJobId);
+		assertEquals("FAILED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
+		jsonPath("$.problem.status").value(500).match(done);
+
+		mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.status").value(500))
+				.andExpect(jsonPath("$.title").value("Export failed"));
+	}
+
+	@Test
+	void failedExportKeepsKnownConflictProblemStatus() throws Exception {
+		String convertJobId = succeededConvertJob("white.jpg", "dark", null);
+		MvcResult submitted = mockMvc.perform(post("/api/export/jobs")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"convertJobId\":\"" + convertJobId + "\",\"format\":\"png\"}")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isAccepted())
+				.andReturn();
+		String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
+
+		kafkaTemplate.send(
+						"ascii.export.results",
+						exportJobId,
+						"{\"exportJobId\":\"" + exportJobId
+								+ "\",\"status\":\"FAILED\",\"contentType\":null,\"fileName\":\"white-ascii.png\","
+								+ "\"problem\":{\"title\":\"Store full\",\"detail\":\"The export store is full.\",\"status\":409}}")
+				.get();
+
+		MvcResult done = pollExportUntilTerminal(exportJobId);
+		assertEquals("FAILED", JSON.parseMap(done.getResponse().getContentAsString()).get("status"));
+		jsonPath("$.problem.status").value(409).match(done);
+
+		mockMvc.perform(get("/api/export/jobs/" + exportJobId + "/file").header("Accept-Language", "en"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.status").value(409));
+	}
+
 	private String succeededConvertJob(String filename, String background, String algorithm) throws Exception {
 		var request = multipart("/api/convert/jobs")
 				.file(imageFile(filename))
