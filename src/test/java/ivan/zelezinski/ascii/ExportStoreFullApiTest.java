@@ -68,6 +68,12 @@ class ExportStoreFullApiTest {
 					.andExpect(status().isConflict())
 					.andExpect(jsonPath("$.status").value(409))
 					.andExpect(jsonPath("$.title").value("Store full"));
+			mockMvc.perform(post("/api/export/jobs")
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{")
+							.header("Accept-Language", "en"))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.title").value("Store full"));
 		} finally {
 			exportJobIds.forEach(exportJobStore::remove);
 		}

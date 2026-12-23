@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.context.MessageSource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -44,15 +45,28 @@ public class ConvertAdmissionFilter extends OncePerRequestFilter {
 		try {
 			if ("/api/convert".equals(path) || "/api/convert/jobs".equals(path)) {
 				admission.rejectIfCannotQueueConvert();
+			} else if ("/api/export/jobs".equals(path)) {
+				admission.rejectIfCannotAcceptExport();
 			}
 		} catch (ConvertStoreFullException ex) {
-			writeProblem(request, response, HttpStatus.CONFLICT, "store-full");
+			rejectWithoutSwallowing(request, response, HttpStatus.CONFLICT, "store-full");
 			return;
 		} catch (ConvertQueueFullException ex) {
-			writeProblem(request, response, HttpStatus.CONFLICT, "queue-full");
+			rejectWithoutSwallowing(request, response, HttpStatus.CONFLICT, "queue-full");
 			return;
 		}
 		filterChain.doFilter(request, response);
+	}
+
+	private void rejectWithoutSwallowing(
+			HttpServletRequest request,
+			HttpServletResponse response,
+			HttpStatus status,
+			String code) throws IOException {
+		response.setHeader(HttpHeaders.CONNECTION, "close");
+		writeProblem(request, response, status, code);
+		response.flushBuffer();
+		TomcatUnreadBodyAbort.closeWithoutSwallowing(request);
 	}
 
 	private void writeProblem(
