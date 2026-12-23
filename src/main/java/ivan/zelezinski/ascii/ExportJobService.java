@@ -98,7 +98,7 @@ public class ExportJobService {
 			return;
 		}
 		ExportJob job = exportJobStore.find(exportJobId).orElse(null);
-		if (job == null) {
+		if (job == null || job.finished()) {
 			return;
 		}
 		String status = Optional.ofNullable(message.status()).orElse("");
@@ -113,9 +113,21 @@ public class ExportJobService {
 			if (remote == null) {
 				job.fail("export-failed", HttpStatus.INTERNAL_SERVER_ERROR.value());
 			} else {
-				job.fail(remote);
+				job.fail(knownProblem(remote));
 			}
 		}
+	}
+
+	private static ConvertJobProblem knownProblem(ConvertJobProblem remote) {
+		int status = remote.status();
+		if (status != HttpStatus.BAD_REQUEST.value()
+				&& status != HttpStatus.CONFLICT.value()
+				&& status != HttpStatus.CONTENT_TOO_LARGE.value()
+				&& status != HttpStatus.INTERNAL_SERVER_ERROR.value()
+				&& status != HttpStatus.SERVICE_UNAVAILABLE.value()) {
+			status = HttpStatus.INTERNAL_SERVER_ERROR.value();
+		}
+		return new ConvertJobProblem(remote.title(), remote.detail(), status);
 	}
 
 	private ConvertJobProblem problem(ExportJob job, Locale locale) {

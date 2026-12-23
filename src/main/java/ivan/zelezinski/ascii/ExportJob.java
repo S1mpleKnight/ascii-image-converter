@@ -44,13 +44,23 @@ final class ExportJob {
 		}
 	}
 
+	synchronized boolean finished() {
+		return status == ConvertJobStatus.SUCCEEDED || status == ConvertJobStatus.FAILED;
+	}
+
 	synchronized void succeed(String contentType, String fileName) {
+		if (finished()) {
+			return;
+		}
 		this.contentType = contentType;
 		this.fileName = fileName;
 		this.status = ConvertJobStatus.SUCCEEDED;
 	}
 
 	synchronized void fail(String code, int httpStatus) {
+		if (finished()) {
+			return;
+		}
 		this.failureCode = code;
 		this.failureStatus = httpStatus;
 		this.remoteProblem = null;
@@ -58,6 +68,9 @@ final class ExportJob {
 	}
 
 	synchronized void fail(ConvertJobProblem problem) {
+		if (finished()) {
+			return;
+		}
 		this.remoteProblem = problem;
 		this.failureCode = "export-failed";
 		this.failureStatus = Optional.ofNullable(problem).map(ConvertJobProblem::status).orElse(500);
