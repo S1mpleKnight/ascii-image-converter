@@ -32,7 +32,8 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest(properties = {
 		"ascii.convert.queue=kafka",
 		"spring.kafka.listener.auto-startup=true",
-		"spring.kafka.consumer.group-id=ascii-export-store-full-test"
+		"spring.kafka.consumer.group-id=ascii-export-store-full-test",
+		"ascii.export.hmac-secret=test-export-hmac-secret-32bytes!!"
 })
 @AutoConfigureMockMvc
 @EmbeddedKafka(topics = { "ascii.convert.jobs", "ascii.export.jobs", "ascii.export.results" }, partitions = 1)

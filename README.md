@@ -16,7 +16,7 @@ $env:Path = "C:\Program Files\Docker\Docker\resources\bin;" + $env:Path
 docker compose up --build
 ```
 
-The API listens at `http://localhost:8080`. Compose also starts Kafka and `file-management` (internal port 8081) and runs the API with the `kafka` profile.
+The API listens at `http://localhost:8080`. Compose also starts Kafka and `file-management` (internal port 8081) and runs the API with the `kafka` profile. Set `ASCII_EXPORT_HMAC_SECRET` before `docker compose up`.
 
 A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun`. That needs JDK 25 and binds the API to `127.0.0.1:8080`. `bootRun` already passes `--enable-native-access=ALL-UNNAMED` for HEIC/AVIF. Without the `kafka` profile the convert job queue stays in process, and image export is unavailable.
 
@@ -24,7 +24,7 @@ A local alternative is `.\gradlew.bat bootRun` on Windows, or `./gradlew bootRun
 
 The converter runs one convert at a time. The in-process wait queue holds 16 pending job ids. Live convert jobs and live export jobs are each capped at 32. A full queue, a busy synchronous convert, or a full store returns HTTP 409 Problem Details with code `queue-full` or `store-full`. Kafka send timeout stays HTTP 503.
 
-After a convert job succeeds, the page starts export with `POST /api/export/jobs` and JSON `{ "convertJobId", "format" }`. `format` is `jpeg`, `png`, `gif`, `bmp`, `tiff`, or `webp`. The response is 202 `{ exportJobId, status }`. `GET /api/export/jobs/{exportJobId}` returns `QUEUED`, `RUNNING`, `SUCCEEDED`, or `FAILED`, plus `problem` on failure. `GET /api/export/jobs/{exportJobId}/file` returns the image bytes when the job has succeeded. The converter publishes the sheet to Kafka topic `ascii.export.jobs`; `file-management-service` rasterizes it and stores the file. Image bytes stay off Kafka. Export jobs also expire after 15 minutes.
+After a convert job succeeds, the page starts export with `POST /api/export/jobs` and JSON `{ "convertJobId", "format" }`. `format` is `jpeg`, `png`, `gif`, `bmp`, `tiff`, or `webp`. The response is 202 `{ exportJobId, status }`. `GET /api/export/jobs/{exportJobId}` returns `QUEUED`, `RUNNING`, `SUCCEEDED`, or `FAILED`, plus `problem` on failure. `GET /api/export/jobs/{exportJobId}/file` returns the image bytes when the job has succeeded. The converter publishes the sheet to Kafka topic `ascii.export.jobs`; `file-management-service` rasterizes it and stores the file. Image bytes stay off Kafka. Export jobs also expire after 15 minutes. Each job carries an HMAC-SHA256 header `ascii-export-hmac`. Set `ASCII_EXPORT_HMAC_SECRET` to the same value of at least 32 characters in the converter and in file-management.
 
 Start the frontend from `ascii-converter-front` with `npm run dev`. The page opens at `http://localhost:5173`.
 
@@ -53,7 +53,7 @@ $env:Path = "C:\Program Files\Docker\Docker\resources\bin;" + $env:Path
 
 The home stack keeps Kafka, the API, and file-management on the Compose network. The only published port is the frontend: `0.0.0.0:80` by default. Open `http://<server-ip>/`. The page and `/api` share that origin.
 
-Copy `.env.example` to `.env` to change the bind address or port, for example `HTTP_PORT=8088` if port 80 is taken. There are no secrets in these files. HTTPS, a domain name, and host firewall rules are left to the server.
+Copy `.env.example` to `.env` to change the bind address or port, for example `HTTP_PORT=8088` if port 80 is taken. Put `ASCII_EXPORT_HMAC_SECRET` in the environment or in `.env`; do not commit that value. HTTPS, a domain name, and host firewall rules are left to the server.
 
 Local development still uses `docker compose up --build` and keeps the API on `127.0.0.1:8080`.
 

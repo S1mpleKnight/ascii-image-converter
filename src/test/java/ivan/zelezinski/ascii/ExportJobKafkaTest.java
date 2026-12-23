@@ -19,14 +19,20 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import javax.imageio.ImageIO;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -51,13 +57,15 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest(properties = {
 		"ascii.convert.queue=kafka",
 		"spring.kafka.listener.auto-startup=true",
-		"spring.kafka.consumer.group-id=ascii-export-kafka-test"
+		"spring.kafka.consumer.group-id=ascii-export-kafka-test",
+		"ascii.export.hmac-secret=test-export-hmac-secret-32bytes!!"
 })
 @AutoConfigureMockMvc
 @EmbeddedKafka(topics = { "ascii.convert.jobs", "ascii.export.jobs", "ascii.export.results" }, partitions = 1)
 class ExportJobKafkaTest {
 
 	private static final JsonParser JSON = JsonParserFactory.getJsonParser();
+	private static final String HMAC_SECRET = "test-export-hmac-secret-32bytes!!";
 	private static final byte[] PNG_BYTES = pngBytes();
 	private static final Map<String, byte[]> FILES = new ConcurrentHashMap<>();
 	private static final HttpServer FILE_SERVER = startFileServer();
@@ -97,8 +105,10 @@ class ExportJobKafkaTest {
 					.andReturn();
 			String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
 
-			Map<String, Object> job = awaitJob(consumer, exportJobId);
+			ConsumerRecord<String, String> published = awaitJobRecord(consumer, exportJobId);
+			Map<String, Object> job = JSON.parseMap(published.value());
 			assertEquals(exportJobId, job.get("exportJobId"));
+			assertEquals(hmacHex(published.value()), headerValue(published, ExportJobHmac.HEADER));
 			assertEquals(20, ((Number) job.get("width")).intValue());
 			assertEquals(11, ((Number) job.get("height")).intValue());
 			assertEquals("dark", job.get("background"));
@@ -144,7 +154,7 @@ class ExportJobKafkaTest {
 					.andExpect(status().isAccepted())
 					.andReturn();
 			String exportJobId = (String) JSON.parseMap(submitted.getResponse().getContentAsString()).get("exportJobId");
-			Map<String, Object> job = awaitJob(consumer, exportJobId);
+			Map<String, Object> job = JSON.parseMap(awaitJobRecord(consumer, exportJobId).value());
 			assertEquals("light", job.get("background"));
 			assertEquals("braille", job.get("algorithm"));
 			assertEquals("white-ascii.png", job.get("fileName"));
@@ -227,18 +237,33 @@ class ExportJobKafkaTest {
 		return last;
 	}
 
-	private Map<String, Object> awaitJob(Consumer<String, String> consumer, String exportJobId) {
+	private ConsumerRecord<String, String> awaitJobRecord(Consumer<String, String> consumer, String exportJobId) {
 		Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
 		while (Instant.now().isBefore(deadline)) {
 			for (ConsumerRecord<String, String> record : KafkaTestUtils.getRecords(
 					consumer, Duration.ofMillis(500))) {
 				Map<String, Object> job = JSON.parseMap(record.value());
 				if (exportJobId.equals(job.get("exportJobId"))) {
-					return job;
+					return record;
 				}
 			}
 		}
 		throw new AssertionError("export job was not published: " + exportJobId);
+	}
+
+	private static String headerValue(ConsumerRecord<String, String> record, String name) {
+		Header header = record.headers().lastHeader(name);
+		byte[] value = Optional.ofNullable(header).map(Header::value).orElse(null);
+		if (value == null) {
+			return null;
+		}
+		return new String(value, StandardCharsets.UTF_8);
+	}
+
+	private static String hmacHex(String payload) throws Exception {
+		Mac mac = Mac.getInstance("HmacSHA256");
+		mac.init(new SecretKeySpec(HMAC_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+		return HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	private Consumer<String, String> jobsConsumer() {
