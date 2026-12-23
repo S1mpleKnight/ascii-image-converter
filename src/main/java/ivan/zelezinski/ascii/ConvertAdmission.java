@@ -8,17 +8,14 @@ public class ConvertAdmission {
 	private final ConvertJobStore convertJobStore;
 	private final ExportJobStore exportJobStore;
 	private final ConvertJobQueue convertJobQueue;
-	private final ConvertWorkLimiter convertWorkLimiter;
 
 	public ConvertAdmission(
 			ConvertJobStore convertJobStore,
 			ExportJobStore exportJobStore,
-			ConvertJobQueue convertJobQueue,
-			ConvertWorkLimiter convertWorkLimiter) {
+			ConvertJobQueue convertJobQueue) {
 		this.convertJobStore = convertJobStore;
 		this.exportJobStore = exportJobStore;
 		this.convertJobQueue = convertJobQueue;
-		this.convertWorkLimiter = convertWorkLimiter;
 	}
 
 	void rejectIfCannotQueueConvert() {
@@ -26,13 +23,6 @@ public class ConvertAdmission {
 			throw new ConvertStoreFullException();
 		}
 		if (!convertJobQueue.hasCapacity()) {
-			throw new ConvertQueueFullException();
-		}
-	}
-
-	void rejectIfCannotStartSyncConvert() {
-		rejectIfCannotQueueConvert();
-		if (convertWorkLimiter.isBusy()) {
 			throw new ConvertQueueFullException();
 		}
 	}

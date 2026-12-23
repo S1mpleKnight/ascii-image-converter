@@ -74,6 +74,25 @@ class ConvertJobKafkaTest {
 		assertTrue(((String) JSON.parseMap(last.getResponse().getContentAsString()).get("ascii")).contains("@"));
 	}
 
+	@Test
+	void kafkaQueueConvertsSyncJpeg() throws Exception {
+		MockMultipartFile file = new MockMultipartFile(
+				"file",
+				"white.jpg",
+				"image/jpeg",
+				jpeg(8, 8, Color.WHITE));
+
+		mockMvc.perform(multipart("/api/convert")
+						.file(file)
+						.param("width", "20")
+						.param("background", "dark")
+						.header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.width").value(20))
+				.andExpect(jsonPath("$.ascii").isString())
+				.andExpect(jsonPath("$.jobId").doesNotExist());
+	}
+
 	private static byte[] jpeg(int width, int height, Color color) throws Exception {
 		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 		Graphics2D graphics = image.createGraphics();

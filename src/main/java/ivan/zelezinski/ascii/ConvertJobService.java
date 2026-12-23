@@ -13,7 +13,6 @@ public class ConvertJobService {
 	private final ConvertJobQueue queue;
 	private final ConvertPipeline pipeline;
 	private final ConvertAdmission admission;
-	private final ConvertWorkLimiter limiter;
 	private final MessageSource messageSource;
 
 	public ConvertJobService(
@@ -21,13 +20,11 @@ public class ConvertJobService {
 			ConvertJobQueue queue,
 			ConvertPipeline pipeline,
 			ConvertAdmission admission,
-			ConvertWorkLimiter limiter,
 			MessageSource messageSource) {
 		this.store = store;
 		this.queue = queue;
 		this.pipeline = pipeline;
 		this.admission = admission;
-		this.limiter = limiter;
 		this.messageSource = messageSource;
 	}
 
@@ -44,15 +41,34 @@ public class ConvertJobService {
 	}
 
 	public ConvertResponse convertNow(ConvertJobRequest request) throws IOException {
-		admission.rejectIfCannotStartSyncConvert();
-		if (!limiter.tryAcquire()) {
-			throw new ConvertQueueFullException();
-		}
+		ConvertJobAccepted accepted = submit(request);
 		try {
-			return pipeline.convert(request);
+			ConvertJob job = store.require(accepted.jobId());
+			job.awaitDone();
+			return responseOrThrow(job);
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new ConvertQueueUnavailableException();
 		} finally {
-			limiter.release();
+			store.remove(accepted.jobId());
 		}
+	}
+
+	private static ConvertResponse responseOrThrow(ConvertJob job) throws IOException {
+		if (job.status() == ConvertJobStatus.SUCCEEDED) {
+			return job.result().orElseThrow();
+		}
+		String code = job.failureCode().orElse("convert-failed");
+		if ("image-too-large".equals(code)) {
+			throw new ImageTooLargeException();
+		}
+		if ("unreadable-image".equals(code)) {
+			throw new UnreadableImageException(new IOException(code));
+		}
+		if (job.status() != ConvertJobStatus.FAILED || "convert-failed".equals(code)) {
+			throw new IllegalStateException(code);
+		}
+		throw new InvalidConvertRequestException(code);
 	}
 
 	public ConvertJobView view(String jobId, Locale locale) {

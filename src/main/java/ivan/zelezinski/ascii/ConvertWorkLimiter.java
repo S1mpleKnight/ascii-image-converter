@@ -8,20 +8,12 @@ public class ConvertWorkLimiter {
 
 	private final ReentrantLock lock = new ReentrantLock();
 
-	boolean tryAcquire() {
-		return lock.tryLock();
-	}
-
 	void acquire() {
 		lock.lock();
 	}
 
 	void release() {
 		lock.unlock();
-	}
-
-	boolean isBusy() {
-		return lock.isLocked();
 	}
 
 }
