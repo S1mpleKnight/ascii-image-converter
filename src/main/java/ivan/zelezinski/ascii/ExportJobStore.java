@@ -1,7 +1,10 @@
 package ivan.zelezinski.ascii;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,21 +17,43 @@ public class ExportJobStore {
 	static final int MAX_JOBS = 32;
 
 	private final ConcurrentHashMap<String, ExportJob> jobs = new ConcurrentHashMap<>();
+	private final Clock clock;
+	private final FileManagementClient fileManagementClient;
 
-	synchronized ExportJob create(String format) {
-		evictExpired();
-		if (jobs.size() >= MAX_JOBS) {
+	public ExportJobStore(Clock clock, FileManagementClient fileManagementClient) {
+		this.clock = clock;
+		this.fileManagementClient = fileManagementClient;
+	}
+
+	ExportJob create(String format) {
+		List<String> expired = new ArrayList<>();
+		ExportJob job;
+		synchronized (this) {
+			expired.addAll(removeExpired());
+			if (jobs.size() >= MAX_JOBS) {
+				job = null;
+			} else {
+				String id = UUID.randomUUID().toString();
+				job = new ExportJob(id, format, clock.instant());
+				jobs.put(id, job);
+			}
+		}
+		deleteRemote(expired);
+		if (job == null) {
 			throw new ConvertStoreFullException();
 		}
-		String id = UUID.randomUUID().toString();
-		ExportJob job = new ExportJob(id, format, Instant.now());
-		jobs.put(id, job);
 		return job;
 	}
 
-	synchronized Optional<ExportJob> find(String exportJobId) {
-		evictExpired();
-		return Optional.ofNullable(jobs.get(exportJobId));
+	Optional<ExportJob> find(String exportJobId) {
+		List<String> expired;
+		ExportJob job;
+		synchronized (this) {
+			expired = removeExpired();
+			job = jobs.get(exportJobId);
+		}
+		deleteRemote(expired);
+		return Optional.ofNullable(job);
 	}
 
 	ExportJob require(String exportJobId) {
@@ -39,14 +64,34 @@ public class ExportJobStore {
 		jobs.remove(exportJobId);
 	}
 
-	synchronized boolean isFull() {
-		evictExpired();
-		return jobs.size() >= MAX_JOBS;
+	boolean isFull() {
+		List<String> expired;
+		boolean full;
+		synchronized (this) {
+			expired = removeExpired();
+			full = jobs.size() >= MAX_JOBS;
+		}
+		deleteRemote(expired);
+		return full;
 	}
 
-	private void evictExpired() {
-		Instant cutoff = Instant.now().minus(TTL);
-		jobs.entrySet().removeIf(entry -> entry.getValue().createdAt().isBefore(cutoff));
+	private List<String> removeExpired() {
+		Instant cutoff = clock.instant().minus(TTL);
+		List<String> expired = new ArrayList<>();
+		jobs.entrySet().removeIf(entry -> {
+			if (entry.getValue().createdAt().isBefore(cutoff)) {
+				expired.add(entry.getKey());
+				return true;
+			}
+			return false;
+		});
+		return expired;
+	}
+
+	private void deleteRemote(List<String> exportJobIds) {
+		for (String exportJobId : exportJobIds) {
+			fileManagementClient.delete(exportJobId);
+		}
 	}
 
 }
