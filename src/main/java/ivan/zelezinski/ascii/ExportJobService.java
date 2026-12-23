@@ -51,7 +51,8 @@ public class ExportJobService {
 				source.background(),
 				source.algorithm(),
 				exportFormat.parameter(),
-				downloadName);
+				downloadName,
+				job.createdAt());
 		try {
 			queue.enqueue(message);
 			job.markRunning();

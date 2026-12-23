@@ -1,5 +1,7 @@
 package ivan.zelezinski.ascii;
 
+import java.time.Instant;
+
 public record ExportJobMessage(
 		String exportJobId,
 		String ascii,
@@ -8,5 +10,6 @@ public record ExportJobMessage(
 		String background,
 		String algorithm,
 		String format,
-		String fileName) {
+		String fileName,
+		Instant createdAt) {
 }
