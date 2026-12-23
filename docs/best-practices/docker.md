@@ -27,7 +27,7 @@
 
 `compose.yaml` публикует API на `127.0.0.1:8080` и поднимает один брокер Kafka `apache/kafka:4.4.0` на `127.0.0.1:9092`. Рядом собирается `file-management` из соседнего `file-management-service` на внутреннем порту 8081, без публикации на хост. API в compose работает с профилем `kafka` и ходит в file-management по `http://file-management:8081`. Этот файл остаётся локальным стеком: `docker compose up --build`.
 
-`compose.home.yaml` — overlay для домашнего сервера. Он снимает публикацию портов API и Kafka через `!reset []`, не публикует порты file-management, добавляет сервис `web` из соседнего `ascii-converter-front` и публикует только `${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}`. Браузер открывает одну точку входа; nginx отдаёт статику и проксирует `/api` на API. Команда: `docker compose -f compose.yaml -f compose.home.yaml up --build -d`. Нужен Docker Compose v2 с поддержкой `!reset`.
+`compose.home.yaml` — overlay для домашнего сервера. Он снимает публикацию портов API и Kafka через `!reset []`, не публикует порты file-management, добавляет сервис `web` из соседнего `ascii-converter-front` и публикует только `${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}`. Overlay также задаёт API `ASCII_CORS_TRUST_FORWARDED_HEADERS=true`, чтобы CORS учитывал `X-Forwarded-Host` и `X-Forwarded-Proto` от nginx. Браузер открывает одну точку входа; nginx отдаёт статику и проксирует `/api` на API. Команда: `docker compose -f compose.yaml -f compose.home.yaml up --build -d`. Нужен Docker Compose v2 с поддержкой `!reset`.
 
 `.dockerignore` исключает `.git`, `.gradle`, `build`, файлы IDE и `HELP.md`.
 

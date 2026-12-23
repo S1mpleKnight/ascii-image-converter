@@ -11,14 +11,18 @@ final class CorsOrigins {
 	private CorsOrigins() {
 	}
 
-	static boolean allows(String origin, List<String> configuredOrigins, HttpServletRequest request) {
+	static boolean allows(
+			String origin,
+			List<String> configuredOrigins,
+			HttpServletRequest request,
+			boolean trustForwardedHeaders) {
 		if (configuredOrigins.contains(origin)) {
 			return true;
 		}
-		return sameOrigin(origin, request);
+		return sameOrigin(origin, request, trustForwardedHeaders);
 	}
 
-	private static boolean sameOrigin(String origin, HttpServletRequest request) {
+	private static boolean sameOrigin(String origin, HttpServletRequest request, boolean trustForwardedHeaders) {
 		URI originUri;
 		try {
 			originUri = URI.create(origin);
@@ -30,7 +34,7 @@ final class CorsOrigins {
 		if (originHost == null || originScheme == null) {
 			return false;
 		}
-		String requestHostHeader = requestHostHeader(request);
+		String requestHostHeader = requestHostHeader(request, trustForwardedHeaders);
 		if (requestHostHeader == null) {
 			return false;
 		}
@@ -38,17 +42,19 @@ final class CorsOrigins {
 		if (requestHost == null || !originHost.equalsIgnoreCase(requestHost)) {
 			return false;
 		}
-		String requestScheme = requestScheme(request);
+		String requestScheme = requestScheme(request, trustForwardedHeaders);
 		if (!originScheme.equalsIgnoreCase(requestScheme)) {
 			return false;
 		}
 		return originPort(originUri, originScheme) == requestPort(requestHostHeader, requestScheme);
 	}
 
-	private static String requestHostHeader(HttpServletRequest request) {
-		String forwarded = firstHeaderValue(request.getHeader("X-Forwarded-Host"));
-		if (forwarded != null) {
-			return forwarded;
+	private static String requestHostHeader(HttpServletRequest request, boolean trustForwardedHeaders) {
+		if (trustForwardedHeaders) {
+			String forwarded = firstHeaderValue(request.getHeader("X-Forwarded-Host"));
+			if (forwarded != null) {
+				return forwarded;
+			}
 		}
 		String host = firstHeaderValue(request.getHeader("Host"));
 		if (host != null) {
@@ -57,10 +63,12 @@ final class CorsOrigins {
 		return Optional.ofNullable(request.getServerName()).filter(name -> !name.isBlank()).orElse(null);
 	}
 
-	private static String requestScheme(HttpServletRequest request) {
-		String forwarded = firstHeaderValue(request.getHeader("X-Forwarded-Proto"));
-		if (forwarded != null) {
-			return forwarded.toLowerCase(Locale.ROOT);
+	private static String requestScheme(HttpServletRequest request, boolean trustForwardedHeaders) {
+		if (trustForwardedHeaders) {
+			String forwarded = firstHeaderValue(request.getHeader("X-Forwarded-Proto"));
+			if (forwarded != null) {
+				return forwarded.toLowerCase(Locale.ROOT);
+			}
 		}
 		return Optional.ofNullable(request.getScheme()).orElse("http").toLowerCase(Locale.ROOT);
 	}

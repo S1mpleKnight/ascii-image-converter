@@ -16,12 +16,16 @@ public class CorsConfig {
 
 	private final List<String> allowedOrigins;
 
+	private final boolean trustForwardedHeaders;
+
 	public CorsConfig(
-			@Value("${ascii.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
+			@Value("${ascii.cors.allowed-origins:http://localhost:5173}") String allowedOrigins,
+			@Value("${ascii.cors.trust-forwarded-headers:false}") boolean trustForwardedHeaders) {
 		this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
 				.map(String::trim)
 				.filter(origin -> !origin.isEmpty())
 				.toList();
+		this.trustForwardedHeaders = trustForwardedHeaders;
 	}
 
 	@Bean
@@ -36,7 +40,7 @@ public class CorsConfig {
 		configuration.setAllowedHeaders(List.of("Accept-Language", "Content-Type"));
 		configuration.setExposedHeaders(List.of("Content-Type", "Content-Disposition"));
 		String origin = request.getHeader(HttpHeaders.ORIGIN);
-		if (origin != null && CorsOrigins.allows(origin, allowedOrigins, request)) {
+		if (origin != null && CorsOrigins.allows(origin, allowedOrigins, request, trustForwardedHeaders)) {
 			configuration.setAllowedOrigins(List.of(origin));
 		}
 		return configuration;
