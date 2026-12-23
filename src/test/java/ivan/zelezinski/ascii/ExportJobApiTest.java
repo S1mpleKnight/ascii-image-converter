@@ -90,7 +90,8 @@ class ExportJobApiTest {
 						.content("{\"convertJobId\":\"" + jobId + "\",\"format\":\"png\"}")
 						.header("Accept-Language", "en"))
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.title").value("Conversion job not ready"));
+				.andExpect(jsonPath("$.title").value("Conversion job not ready"))
+				.andExpect(jsonPath("$.code").value("convert-job-not-ready"));
 	}
 
 	@Test

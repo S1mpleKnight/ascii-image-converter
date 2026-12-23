@@ -173,6 +173,7 @@ public class ConvertExceptionHandler extends ResponseEntityExceptionHandler {
 		ProblemDetail problem = ProblemDetail.forStatus(status);
 		problem.setTitle(messageSource.getMessage(code + ".title", null, locale));
 		problem.setDetail(messageSource.getMessage(code + ".detail", null, locale));
+		problem.setProperty("code", code);
 		return problem;
 	}
 

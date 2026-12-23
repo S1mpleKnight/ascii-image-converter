@@ -75,13 +75,15 @@ class ConvertOverloadApiTest {
 			}
 			assertEquals(409, last.getResponse().getStatus());
 			jsonPath("$.title").value("Store full").match(last);
+			jsonPath("$.code").value("store-full").match(last);
 			mockMvc.perform(multipart("/api/convert")
 							.file(jpegFile())
 							.param("width", "20")
 							.param("background", "dark")
 							.header("Accept-Language", "en"))
 					.andExpect(status().isConflict())
-					.andExpect(jsonPath("$.title").value("Store full"));
+					.andExpect(jsonPath("$.title").value("Store full"))
+					.andExpect(jsonPath("$.code").value("store-full"));
 		} finally {
 			jobIds.forEach(convertJobStore::remove);
 		}
@@ -109,7 +111,8 @@ class ConvertOverloadApiTest {
 							.content("{\"convertJobId\":\"" + jobId + "\",\"format\":\"png\"}")
 							.header("Accept-Language", "en"))
 					.andExpect(status().isConflict())
-					.andExpect(jsonPath("$.title").value("Conversion job not ready"));
+					.andExpect(jsonPath("$.title").value("Conversion job not ready"))
+					.andExpect(jsonPath("$.code").value("convert-job-not-ready"));
 		} finally {
 			convertJobStore.remove(jobId);
 		}
