@@ -79,13 +79,14 @@ class ConvertAdmissionSwallowTest {
 			HttpResponse<String> submitted = post("/api/convert/jobs", body, false);
 			assertEquals(202, submitted.statusCode(), submitted.body());
 			String jobId = (String) JSON.parseMap(submitted.body()).get("jobId");
+			String accessToken = (String) JSON.parseMap(submitted.body()).get("accessToken");
 			jobIds.add(jobId);
-			assertEquals("SUCCEEDED", pollUntilTerminal(jobId));
+			assertEquals("SUCCEEDED", pollUntilTerminal(jobId, accessToken));
 		}
 		return jobIds;
 	}
 
-	private String pollUntilTerminal(String jobId) throws Exception {
+	private String pollUntilTerminal(String jobId, String accessToken) throws Exception {
 		Instant deadline = Instant.now().plus(Duration.ofSeconds(10));
 		HttpResponse<String> last = null;
 		while (Instant.now().isBefore(deadline)) {
@@ -93,6 +94,7 @@ class ConvertAdmissionSwallowTest {
 					HttpRequest.newBuilder()
 							.uri(URI.create("http://localhost:" + port + "/api/convert/jobs/" + jobId))
 							.header("Accept-Language", "en")
+							.header(JobAccessTokens.HEADER, accessToken)
 							.GET()
 							.build(),
 					HttpResponse.BodyHandlers.ofString());
