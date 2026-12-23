@@ -20,7 +20,7 @@ Spring Boot описывает servlet-приложение так: `@RestContro
 - `POST /api/convert/jobs` и `GET /api/convert/jobs/{jobId}`;
 - `POST /api/export/jobs`, `GET /api/export/jobs/{exportJobId}` и `GET /api/export/jobs/{exportJobId}/file`.
 
-Синхронный `POST /api/convert` остаётся для старых клиентов.
+Синхронный `POST /api/convert` остаётся для старых клиентов. Он ставит ту же задачу в очередь, что и `POST /api/convert/jobs`, ждёт единственный worker и возвращает ASCII в том же запросе.
 
 Меняйте mapping и имена полей только вместе с контрактом API и тестами.
 

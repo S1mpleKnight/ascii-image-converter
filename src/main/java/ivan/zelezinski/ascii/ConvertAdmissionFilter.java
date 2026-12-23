@@ -42,9 +42,7 @@ public class ConvertAdmissionFilter extends OncePerRequestFilter {
 		}
 		String path = request.getRequestURI();
 		try {
-			if ("/api/convert".equals(path)) {
-				admission.rejectIfCannotStartSyncConvert();
-			} else if ("/api/convert/jobs".equals(path)) {
+			if ("/api/convert".equals(path) || "/api/convert/jobs".equals(path)) {
 				admission.rejectIfCannotQueueConvert();
 			}
 		} catch (ConvertStoreFullException ex) {

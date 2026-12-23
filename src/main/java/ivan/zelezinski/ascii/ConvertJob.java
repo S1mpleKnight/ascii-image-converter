@@ -2,12 +2,14 @@ package ivan.zelezinski.ascii;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 
 final class ConvertJob {
 
 	private final String id;
 	private ConvertJobRequest request;
 	private final Instant createdAt;
+	private final CountDownLatch done = new CountDownLatch(1);
 	private ConvertJobStatus status;
 	private ConvertResponse result;
 	private String failureCode;
@@ -61,12 +63,18 @@ final class ConvertJob {
 	synchronized void succeed(ConvertResponse convertResponse) {
 		this.result = convertResponse;
 		this.status = ConvertJobStatus.SUCCEEDED;
+		done.countDown();
 	}
 
 	synchronized void fail(String code, int httpStatus) {
 		this.failureCode = code;
 		this.failureStatus = httpStatus;
 		this.status = ConvertJobStatus.FAILED;
+		done.countDown();
+	}
+
+	void awaitDone() throws InterruptedException {
+		done.await();
 	}
 
 	synchronized Optional<ConvertResponse> result() {
